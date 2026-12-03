@@ -114,12 +114,15 @@ def main() -> int:
 
     node_res = run_cmd(["node", "--test", str(ROOT / "scripts" / "test-scripts.mjs")])
     guard_errors = verify_guard_hooks()
+    bench_mod = load_module("benchmark_ab", ROOT / "scripts" / "benchmark-ab.py")
+    bench_rows = bench_mod.run_benchmark()
+    bench_passed = sum(1 for r in bench_rows if r.passed)
 
     trace_count = len([ln for ln in (ROOT / "evals" / "traces.md").read_text(encoding="utf-8").splitlines() if ln.startswith("## Trace ")])
     example_count = len([ln for ln in (ROOT / "examples.md").read_text(encoding="utf-8").splitlines() if ln.startswith("## Trace ")])
 
     checks = [
-        ("agentskills.io + security audit", not audit_errors, "; ".join(audit_errors) or "0 issues"),
+        ("agentskills.io + Claude plugin + security audit", not audit_errors, "; ".join(audit_errors) or "0 issues"),
         (
             "Context token budget",
             est_tokens <= MAX_FULL_PACK_TOKENS_EST and discovery_tokens <= MAX_DISCOVERY_TOKENS_EST,
@@ -132,6 +135,7 @@ def main() -> int:
         ),
         ("Trace extractor & redaction tests", node_res.returncode == 0, "4/4 node tests" if node_res.returncode == 0 else node_res.stderr.strip()),
         ("Deterministic guard hooks", not guard_errors, "8/8 hook gates" if not guard_errors else "; ".join(guard_errors)),
+        ("A/B Skill-OFF vs Skill-ON benchmark", bench_passed == len(bench_rows), f"{bench_passed}/{len(bench_rows)} trace scenarios"),
         ("Behavioral trace coverage", trace_count >= 6 and trace_count == example_count, f"{trace_count} traces synced"),
     ]
 

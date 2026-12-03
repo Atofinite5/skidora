@@ -121,3 +121,26 @@ Three concrete traces demonstrate Skidora execution in practice.
    - **Pass A (Static):** Opens `app/api/orders/route.ts:31` and fixes missing schema guard.
    - **Pass B (Runtime):** Runs `npm test app/api/orders/route.test.ts` (and local redacted `curl`) -> `400` on bad payload, `200` on valid test fixture.
 4. **Memory:** Appends one secret-free line to `.skidora/recover.md`.
+
+---
+
+## Trace 6: Insider Orchestrator (`Queue -> Edge-Case -> Verify -> Consent -> Resolve`)
+
+**User Prompt:** `review this service for edge cases`
+
+**Agent Execution:**
+1. **Skill Dispatch:** Selects `skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`, `skidora-backend` (skips `skidora-erlang-elixir` because no `mix.exs`/`rebar.config`).
+2. **Queue & Second-Point Verify:** Runs `python3 scripts/skidora-orchestrate.py . --task "review edge cases"`. Hunts 3 candidates, filters 1 mitigated `fetch` call (`AbortSignal.timeout` present in surrounding lines), confirms 2 real defects.
+3. **Review + Consent Gate:**
+   ```markdown
+   Dispatched Skills: skidora, skidora-when-not, skidora-helix, skidora-verify, skidora-backend
+   Queue: [Q1] Skill Dispatch (DONE) -> [Q2] Harness (PASS) -> [Q3] Edge-Case Hunt (DONE) -> [Q4] Second-Point Verify (2 confirmed / 1 filtered) -> [Q5] Consent Gate (AWAITING_CONSENT)
+
+   | ID | Severity | Verdict | Target | Issue & Second-Point Proof |
+   |---|---|---|---|---|
+   | E1 | P0 | CONFIRMED_ISSUE | `src/cors.ts:4` | Wildcard origin paired with `credentials: true` in same block |
+   | E2 | P1 | CONFIRMED_ISSUE | `src/client.ts:18` | `fetch(url)` lines 12..26 have no timeout or `AbortSignal` |
+
+   Can I solve these 2 confirmed issues now? (`all` / `P0 only` / `#ids` / `skip`)
+   ```
+4. **Resolve Loop (after user replies `all`):** Enqueues `E1` and `E2`, applies surgical fixes, runs Pass A + Pass B tests (`18/18 green`), and appends 1 milestone line to `.skidora/recover.md`.

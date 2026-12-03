@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +20,7 @@ def load_module(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
+    sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -101,7 +103,13 @@ def main() -> int:
     lines, est_tokens, discovery_tokens = measure_pack_footprint()
 
     test_audit_mod = load_module("test_audit", ROOT / "scripts" / "test-audit.py")
-    suite = unittest.defaultTestLoader.loadTestsFromModule(test_audit_mod)
+    test_orch_mod = load_module("test_orchestrate", ROOT / "scripts" / "test-orchestrate.py")
+    suite = unittest.TestSuite(
+        [
+            unittest.defaultTestLoader.loadTestsFromModule(test_audit_mod),
+            unittest.defaultTestLoader.loadTestsFromModule(test_orch_mod),
+        ]
+    )
     py_result = unittest.TextTestRunner(verbosity=0).run(suite)
 
     node_res = run_cmd(["node", "--test", str(ROOT / "scripts" / "test-scripts.mjs")])
@@ -118,13 +126,13 @@ def main() -> int:
             f"{lines} lines (~{discovery_tokens} discovery / ~{est_tokens} full tokens)",
         ),
         (
-            "Pack adversarial unit tests",
-            py_result.wasSuccessful() and py_result.testsRun >= 4,
+            "Pack & orchestrator unit tests",
+            py_result.wasSuccessful() and py_result.testsRun >= 7,
             f"{py_result.testsRun} tests",
         ),
         ("Trace extractor & redaction tests", node_res.returncode == 0, "4/4 node tests" if node_res.returncode == 0 else node_res.stderr.strip()),
         ("Deterministic guard hooks", not guard_errors, "8/8 hook gates" if not guard_errors else "; ".join(guard_errors)),
-        ("Behavioral trace coverage", trace_count >= 5 and trace_count == example_count, f"{trace_count} traces synced"),
+        ("Behavioral trace coverage", trace_count >= 6 and trace_count == example_count, f"{trace_count} traces synced"),
     ]
 
     passed = sum(1 for _, ok, _ in checks if ok)

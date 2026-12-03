@@ -25,6 +25,7 @@ PARITY_PAIRS = [
     ("templates/question-block.md", "skills/skidora/templates/question-block.md"),
     ("templates/architecture.md", "skills/skidora/templates/architecture.md"),
     ("templates/connection-health.md", "skills/skidora/templates/connection-health.md"),
+    ("templates/review-consent.md", "skills/skidora/templates/review-consent.md"),
 ]
 
 MAX_SKILL_LINES = 160
@@ -226,7 +227,10 @@ def main() -> int:
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
-    print(f"PASS: 6/6 skills clean (markdown-only, zero injection hazards, 7/7 parity synced)")
+    print(
+        f"PASS: {len(CANONICAL_SKILLS)}/{len(CANONICAL_SKILLS)} skills clean "
+        f"(markdown-only, zero injection hazards, {len(PARITY_PAIRS)}/{len(PARITY_PAIRS)} parity synced)"
+    )
     return 0
 
 

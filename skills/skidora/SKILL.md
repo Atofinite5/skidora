@@ -1,7 +1,12 @@
 ---
 name: skidora
 description: >-
-  Adaptive operating system for AI coding agents. 7-Rung Ladder (≤3 lines diff, zero ceremony), single-file memory (.skidora/recover.md), Connection Health Map (colored mermaid of real hops), zero-hallucination routing, and dual-pass proof of work.
+  Adaptive operating system for AI coding agents. Routes between Surgical Mode (7-Rung Ladder, ≤3 lines, zero ceremony) and Blueprint Mode (Pass A/B proof, real-router mapping, Connection Health Map) using single-file Helix memory (.skidora/recover.md).
+license: MIT
+compatibility: Cross-IDE markdown skill pack (Cursor, Claude Code, Antigravity, Codex, Zed, Copilot). No binaries required.
+metadata:
+  author: Atofinite5
+  version: "3.3.0"
 ---
 
 # Skidora: Master Orchestrator
@@ -91,7 +96,7 @@ Triggered **only** when introducing or removing public HTTP/gRPC endpoints, data
 3. **NLP-to-Router Mapping:** Extract real routes from physical router files (`app/api/`, `routes/`, `router.ex`). Zero invented routes. Use `templates/architecture.md` for structural alignment if needed.
 4. **Dual-Pass Verification:**
    - Pass A: Static: open the router/handler and cite `path:line`.
-   - Pass B: Literal runtime command executed during this turn. For authenticated routes, test negative (bad auth -> 401) and positive -> 200.
+   - Pass B: Literal runtime command executed during this turn. For bug fixes, reproduce the failing behavior or failing test first (Red), patch root cause, then rerun Pass B (Green). For authenticated routes, test negative (bad auth -> 401) and positive -> 200.
    - **The UNVERIFIED Rule:** If a command was not executed this turn, mark Pass B `UNVERIFIED — <reason>`. Never fake an exit 0 or 200 OK.
 5. **Standardized Proof-of-Work Badge:**
    All structural changes must supply the 3-line badge. Canonical template is this hub file `templates/proof-of-work.md` (verify points here; do not duplicate it):

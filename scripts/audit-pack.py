@@ -28,6 +28,10 @@ PARITY_PAIRS = [
 ]
 
 MAX_SKILL_LINES = 160
+MAX_SKILL_NAME_LEN = 64
+MAX_DESC_LEN = 1024
+MAX_COMPAT_LEN = 500
+SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DISALLOWED_EXTENSIONS = {".js", ".ts", ".mjs", ".cjs", ".py", ".sh", ".bash", ".exe", ".wasm"}
 INVISIBLE_CHARS_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
 HTML_COMMENT_RE = re.compile(r"<!--")
@@ -59,7 +63,12 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str | None]:
     current_key: str | None = None
     for raw in lines[1:end_idx]:
         if raw.startswith((" ", "\t")) and current_key:
-            data[current_key] = f"{data[current_key]} {raw.strip()}".strip()
+            stripped = raw.strip()
+            if current_key == "metadata" and ":" in stripped:
+                sub_k, sub_v = stripped.split(":", 1)
+                data[f"metadata.{sub_k.strip()}"] = sub_v.strip().strip('"').strip("'")
+            else:
+                data[current_key] = f"{data[current_key]} {stripped}".strip()
             continue
         if ":" in raw:
             key, val = raw.split(":", 1)
@@ -124,10 +133,23 @@ def check_skills(root: Path) -> list[str]:
             if fm_err:
                 errors.append(f"{rel}: {fm_err}")
             else:
-                if fm.get("name") != skill_name:
-                    errors.append(f"{rel}: frontmatter name '{fm.get('name')}' != '{skill_name}'")
-                if len(fm.get("description", "")) < 15:
-                    errors.append(f"{rel}: frontmatter description missing or too short")
+                name = fm.get("name", "")
+                desc = fm.get("description", "")
+                compat = fm.get("compatibility", "")
+                if name != skill_name:
+                    errors.append(f"{rel}: frontmatter name '{name}' != '{skill_name}'")
+                if len(name) > MAX_SKILL_NAME_LEN or not SKILL_NAME_RE.match(name):
+                    errors.append(f"{rel}: invalid agentskills.io name '{name}'")
+                if not (15 <= len(desc) <= MAX_DESC_LEN):
+                    errors.append(
+                        f"{rel}: description length {len(desc)} outside 15..{MAX_DESC_LEN} range"
+                    )
+                if not fm.get("license"):
+                    errors.append(f"{rel}: missing agentskills.io license field")
+                if not compat or len(compat) > MAX_COMPAT_LEN:
+                    errors.append(f"{rel}: compatibility missing or exceeds {MAX_COMPAT_LEN} chars")
+                if not fm.get("metadata.author") or not fm.get("metadata.version"):
+                    errors.append(f"{rel}: metadata must include author and version")
             if PLAN_WRITE_RE.search(text) and not PLAN_NEGATION_RE.search(text):
                 errors.append(f"{rel}: encourages writing plan/draft/graph.md")
     return errors

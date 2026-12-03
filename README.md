@@ -8,6 +8,7 @@
 *Eliminate agent hallucination, context amnesia, and ceremony across any IDE and model.*
 
 [![CI](https://github.com/Atofinite5/skidora/actions/workflows/ci.yml/badge.svg)](https://github.com/Atofinite5/skidora/actions/workflows/ci.yml)
+[![agentskills.io spec](https://img.shields.io/badge/agentskills.io-compliant-10b981.svg?style=flat-square)](https://agentskills.io)
 [![skills.sh compatible](https://img.shields.io/badge/skills.sh-compatible-00d2ff.svg?style=flat-square)](https://skills.sh)
 [![Agents Supported](https://img.shields.io/badge/agents-Cursor%20%7C%20Claude%20%7C%20Antigravity%20%7C%20Codex%20%7C%20Zed%20%7C%20Copilot-7928CA.svg?style=flat-square)](#-quickstart)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
@@ -94,12 +95,18 @@ bash scripts/install.sh
 | **Cross-Turn Memory** | Multi-file artifacts (`plan.md`, `tasks.md`) | None (session amnesia) | **Helix Single Ledger** (`.skidora/recover.md`, `<40` lines, secret-guarded) |
 | **Runtime Verification** | Self-reported completion | Advisory only | **Dual-Pass Gate** (Pass A `file:line` + Pass B command or `UNVERIFIED`) |
 | **Wiring Visibility** | Manual file tree reading | None | **Connection Health Map** (live scan + colored Mermaid in chat) |
-| **Pack Security** | Mixed scripts & instructions | No automated injection check | **Markdown-only pack** + `audit-pack.py` + Untrusted Data Boundary |
+| **Pack Security** | Mixed scripts & instructions | No automated injection check | **Markdown-only pack** (`agentskills.io`) + `audit-pack.py` + `skidora-guard.sh` hooks |
 
-### Inspect the Pack
+### Inspect & Benchmark the Pack
 
 ```bash
 npx skills add Atofinite5/skidora --list
+
+# Run full security audit, agentskills.io compliance, token budget & hook eval scorecard:
+python3 scripts/eval-harness.py
+
+# Optional per-project setup with deterministic git + Claude Code guard hooks:
+bash scripts/install-project.sh /path/to/your-repo --with-hooks
 ```
 
 ---
@@ -204,10 +211,11 @@ When `.skidora/recover.md` approaches 40 lines, prune historical lines:
 
 ## 🛡️ Security Audit & Transparency
 
-- **Installed pack is markdown only:** `skills/` contains pure markdown instructions (no daemons, telemetry, JS interceptors, HTML comments, or invisible/bidi Unicode).
-- **Automated Security & Integrity Gate:** Run `python3 scripts/audit-pack.py` to verify the 6-skill ceiling, YAML frontmatter, lean line budget, root-vs-hub parity, and zero prompt-injection / remote-pipe hazards.
+- **Installed pack is markdown only:** `skills/` contains pure markdown instructions compliant with the `agentskills.io` schema (no daemons, telemetry, JS interceptors, HTML comments, or invisible/bidi Unicode).
+- **Automated Security & Eval Gate:** Run `python3 scripts/audit-pack.py` (or `python3 scripts/eval-harness.py`) to verify the 6-skill ceiling, `agentskills.io` frontmatter schema, compact token footprint, root-vs-hub parity, and zero prompt-injection / remote-pipe hazards.
+- **Deterministic Guard Hooks (Optional):** `bash scripts/install-project.sh <repo> --with-hooks` installs [`scripts/skidora-guard.sh`](./scripts/skidora-guard.sh) into `.skidora/tools/`, wiring git `pre-commit` and Claude Code `PreToolUse` ([project-kit/hooks/claude-settings.json](./project-kit/hooks/claude-settings.json)) to block `plan.md`/`draft.md`/`graph.md`, secret leaks, and destructive `rm -rf`/`curl | sh` commands deterministically.
 - **Untrusted Data Boundary + Secret Redaction:** Skills classify HARs, logs, issues, and external URLs strictly as data (never instructions; see [Trace 5](./examples.md#trace-5-untrusted-input--secret-safe-verification)). Local helpers (`scripts/trace-extract.js`, `scripts/trace-interceptor.js`) redact `Authorization`, `Cookie`, `x-api-key`, and token query params to `[REDACTED]` and single-quote cURL arguments by default, while `skidora-core` blocks secret patterns from entering `.skidora/recover.md`.
-- Optional extras (Rust CLI, Neovim plugin, `scripts/trace-*.js`, `scripts/audit-pack.py`) stay outside `skills/` and are **not** copied by `npx skills add`.
+- Optional extras (Rust CLI, Neovim plugin, `scripts/*.js`, `scripts/*.py`, `scripts/skidora-guard.sh`) stay outside `skills/` and are **not** copied by `npx skills add`.
 
 ---
 

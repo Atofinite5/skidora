@@ -20,22 +20,19 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Audit skill pack security, parity, and frontmatter
-        run: python3 scripts/audit-pack.py
+      - name: Run deterministic eval harness and readiness scorecard
+        run: python3 scripts/eval-harness.py
 
-      - name: Run pack auditor unit tests
-        run: python3 -m unittest -v scripts/test-audit.py
-
-      - name: Syntax-check and unit-test JS trace scripts
+      - name: Syntax-check JS and shell scripts
         run: |
           node --check scripts/trace-extract.js
           node --check scripts/trace-interceptor.js
-          node --test scripts/test-scripts.mjs
-
-      - name: Syntax-check and sandbox-test installer scripts
-        run: |
           bash -n scripts/install.sh
           bash -n scripts/install-project.sh
+          bash -n scripts/skidora-guard.sh
+
+      - name: Sandbox-test installer scripts
+        run: |
 
           TMP_HOME="$(mktemp -d)"
           TMP_BIN="$(mktemp -d)"

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -214,9 +215,46 @@ def check_support_docs(root: Path) -> list[str]:
     return errors
 
 
+def check_claude_plugin(root: Path) -> list[str]:
+    """Validate .claude-plugin/plugin.json and marketplace.json manifests."""
+    errors: list[str] = []
+    plugin_path = root / ".claude-plugin" / "plugin.json"
+    market_path = root / ".claude-plugin" / "marketplace.json"
+
+    for p in (plugin_path, market_path):
+        if not p.is_file():
+            errors.append(f"missing {p.relative_to(root).as_posix()}")
+
+    if errors:
+        return errors
+
+    try:
+        plugin = json.loads(plugin_path.read_text(encoding="utf-8"))
+        market = json.loads(market_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f".claude-plugin JSON parse error: {exc}"]
+
+    if plugin.get("name") != "skidora":
+        errors.append(".claude-plugin/plugin.json: name must be 'skidora'")
+    if not plugin.get("version") or not plugin.get("description"):
+        errors.append(".claude-plugin/plugin.json: missing version or description")
+    if plugin.get("skills") != "./skills/":
+        errors.append(".claude-plugin/plugin.json: skills must point to './skills/'")
+
+    owner = market.get("owner")
+    plugins = market.get("plugins")
+    if not market.get("name") or not isinstance(owner, dict) or not owner.get("name"):
+        errors.append(".claude-plugin/marketplace.json: missing name or owner.name")
+    if not isinstance(plugins, list) or not any(
+        isinstance(item, dict) and item.get("name") == "skidora" for item in plugins
+    ):
+        errors.append(".claude-plugin/marketplace.json: plugins must list 'skidora'")
+    return errors
+
+
 def audit_repo(root: Path) -> list[str]:
     """Run all pack security and integrity checks against root."""
-    return check_skills(root) + check_support_docs(root)
+    return check_skills(root) + check_support_docs(root) + check_claude_plugin(root)
 
 
 def main() -> int:

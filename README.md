@@ -67,13 +67,19 @@ Before writing any new code, agents must step down the ladder and **stop at the 
 
 ## 🚀 Quickstart
 
-Default `*` is the **4 core** skills (`skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`) plus `skidora-backend`. `skidora-erlang-elixir` installs only when `mix.exs` or `rebar.config` exists. Do not add a 7th skill. Bare `npx skills add Atofinite5/skidora` with `-s '*'` will also pull erlang — use the installer.
+Default `*` is the **4 core** skills (`skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`) plus `skidora-backend`. `skidora-erlang-elixir` installs only when `mix.exs` or `rebar.config` exists. Do not add a 7th skill. Bare `npx skills add Atofinite5/skidora` with `-s '*'` will also pull erlang — use the installer or Claude Code plugin marketplace.
 
 ```bash
-# Prunes v1/v2 leftovers, installs the default pack, copies evals/examples/kit,
-# symlinks into ~/.cursor, ~/.claude, ~/.codex, and ~/.gemini/antigravity/skills,
-# and fails if plan.md skills or doc drift remain:
+# Option 1: Claude Code Native Plugin Marketplace (.claude-plugin/)
+/plugin marketplace add Atofinite5/skidora
+/plugin install skidora@skidora-marketplace
+
+# Option 2: Cross-IDE Installer (Cursor, Claude, Codex, Antigravity)
+# Prunes v1/v2 leftovers, syncs hub files, symlinks into IDE skill homes, runs audit-pack:
 bash scripts/install.sh
+
+# Option 3: Bootstrap project extras (recover.md + orchestrator + guard hooks) into any repo:
+bash scripts/bootstrap-extras.sh /path/to/your-repo --with-hooks
 ```
 
 *(After installing, reload your IDE window, e.g. Cursor: `Cmd + Shift + P` → "Developer: Reload Window".)*
@@ -107,11 +113,25 @@ npx skills add Atofinite5/skidora --list
 # Run Insider Orchestrator queue (skill dispatch + edge-case second-point verify + consent gate):
 python3 scripts/skidora-orchestrate.py . --task "review harness and edge cases"
 
-# Run full security audit, agentskills.io compliance, token budget & hook eval scorecard:
-python3 scripts/eval-harness.py
+# Run reproducible Skill-OFF vs Skill-ON deterministic fixture benchmark (6/6 trace scenarios):
+python3 scripts/benchmark-ab.py
 
-# Optional per-project setup with deterministic git + Claude Code guard hooks:
-bash scripts/install-project.sh /path/to/your-repo --with-hooks
+# Run full security audit, agentskills.io compliance, token budget, hooks & benchmark scorecard:
+python3 scripts/eval-harness.py
+```
+
+### Observed Harness Output
+
+```text
+$ python3 scripts/benchmark-ab.py
+Skidora A/B Deterministic Harness Benchmark: 6/6 scenarios passed
+| Trace | Scenario | Skill-OFF Baseline | Skidora-ON Harness | Result |
+| Trace 1   | Surgical paperwork guard       | Allows plan.md/draft.md dump (exit 0) | Blocked plan.md deterministically (exit 2) | PASS |
+| Trace 2/6 | Edge-case + 2nd-point filter   | Unfiltered noise or missed CORS/timeout | 6 confirmed, 2 false-positives dropped | PASS |
+| Trace 3   | Single-file Helix memory       | Session reset / multi-file bloat | .skidora/recover.md ready (29 lines < 40 cap) | PASS |
+| Trace 4   | Stack-aware skill dispatch     | Loads irrelevant skills blindly | Active=4/6; BEAM skipped on non-BEAM repo | PASS |
+| Trace 5   | Secret redaction + pack safety | Leaks Bearer/query tokens in cURL | 100% [REDACTED], shell-quoted, 0 pack injection hazards | PASS |
+| Trace 6   | Consent-to-resolve loop        | Dumps review text with no resolution queue | Consent gate + 4 resolve task(s) queued | PASS |
 ```
 
 ---

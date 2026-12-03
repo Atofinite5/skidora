@@ -1,0 +1,23 @@
+{
+  "name": "skidora",
+  "version": "3.3.0",
+  "description": "Lean Operating System, Helix single-file memory, Connection Health Map, and Insider Verification Orchestrator for AI coding agents.",
+  "author": {
+    "name": "Atofinite5",
+    "url": "https://github.com/Atofinite5"
+  },
+  "homepage": "https://github.com/Atofinite5/skidora",
+  "repository": "https://github.com/Atofinite5/skidora",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "agentskills",
+    "verification",
+    "helix-memory",
+    "orchestrator",
+    "tdd",
+    "security",
+    "mermaid"
+  ],
+  "skills": "./skills/"
+}

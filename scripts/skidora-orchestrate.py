@@ -86,6 +86,10 @@ def is_test_file(path: Path) -> bool:
     return "tests" in parts or "__tests__" in parts or "test" in parts or bool(TEST_NAME_RE.search(path.name))
 
 
+def is_eval_or_fixture(path: Path) -> bool:
+    return path.name.startswith(("benchmark-", "eval-"))
+
+
 def is_router_file(rel: str) -> bool:
     norm = rel.replace("\\", "/").lower()
     return (
@@ -284,10 +288,10 @@ def hunt_edge_cases(root: Path, signals: dict) -> list[EdgeCase]:
             skill="skidora-verify",
         )
 
-    # Code & network edge-case hunt (runtime code files only; skip test files for stubs/timeouts)
+    # Code & network edge-case hunt (runtime code files only; skip test & benchmark fixture files)
     for path in signals["code_files"]:
         rel = path.relative_to(root).as_posix()
-        if is_test_file(path.relative_to(root)):
+        if is_test_file(path.relative_to(root)) or is_eval_or_fixture(path):
             continue
         lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
         for idx, line in enumerate(lines, 1):

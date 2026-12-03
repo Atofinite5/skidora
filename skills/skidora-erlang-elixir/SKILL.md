@@ -1,7 +1,12 @@
 ---
 name: skidora-erlang-elixir
 description: >-
-  BEAM only. Load IFF mix.exs or rebar.config exists in the repo. Erlang, Elixir, OTP, Phoenix, LiveView, Mix, Rebar3. Do not use on Node, Python, Rust, or Go.
+  BEAM only. Load strictly when mix.exs or rebar.config exists in the repo. Supports Erlang, Elixir, OTP, Phoenix, LiveView, Mix, and Rebar3. Do not use on Node, Python, Rust, or Go.
+license: MIT
+compatibility: Requires BEAM project (mix.exs or rebar.config).
+metadata:
+  author: Atofinite5
+  version: "3.3.0"
 ---
 
 # Erlang and Elixir (BEAM / OTP)

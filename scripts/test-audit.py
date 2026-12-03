@@ -56,6 +56,21 @@ class AuditPackTests(unittest.TestCase):
             self.assertTrue(any("markdown-only" in e for e in errors))
             self.assertTrue(any("piped remote shell" in e for e in errors))
 
+    def test_enforces_agentskills_frontmatter_constraints(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._copy_repo(Path(tmp))
+            target = repo / "skills" / "skidora-helix" / "SKILL.md"
+            long_desc = "x" * 1025
+            target.write_text(
+                f"---\nname: skidora-helix\ndescription: {long_desc}\n---\n# Body\n",
+                encoding="utf-8",
+            )
+            errors = audit_pack.audit_repo(repo)
+            self.assertTrue(any("outside 15..1024" in e for e in errors))
+            self.assertTrue(any("license" in e for e in errors))
+            self.assertTrue(any("compatibility" in e for e in errors))
+            self.assertTrue(any("metadata" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

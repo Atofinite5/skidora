@@ -1,9 +1,12 @@
 ---
 name: skidora-backend
 description: >-
-  Backend APIs, NLP-to-endpoint mapping, torn router resolution, and Connection Health Map.
-  Use when the user asks for routes, APIs, architecture, mermaid, diagrams, connections, or whether a linkage is healthy.
-  Zero invented routes. Scan first. Hops start yellow. Green only after Pass B this turn.
+  Backend APIs, NLP-to-endpoint mapping, torn router resolution, and Connection Health Map. Use when the user asks for routes, APIs, architecture, mermaid, diagrams, connections, or whether a linkage is healthy. Zero invented routes. Scan first. Hops start yellow. Green only after Pass B this turn.
+license: MIT
+compatibility: Cross-IDE markdown skill pack (Cursor, Claude Code, Antigravity, Codex, Zed, Copilot). No binaries required.
+metadata:
+  author: Atofinite5
+  version: "3.3.0"
 ---
 
 # Backend, NLP-to-Endpoints, and Connection Health Map

@@ -1,7 +1,12 @@
 ---
 name: skidora-helix
 description: >-
-  Single-file Helix memory: maintain compact .skidora/recover.md (<40 lines). Load on session start; append one line silently on surgical completion.
+  Single-file Helix memory: maintain compact .skidora/recover.md (<40 lines, zero secrets). Load on session start; append one line silently on surgical completion.
+license: MIT
+compatibility: Cross-IDE markdown skill pack (Cursor, Claude Code, Antigravity, Codex, Zed, Copilot). No binaries required.
+metadata:
+  author: Atofinite5
+  version: "3.3.0"
 ---
 
 # Helix Single-File Memory

@@ -1,7 +1,12 @@
 ---
 name: skidora-when-not
 description: >-
-  Adaptive execution gate: 7-Rung Ladder, KISS ("Do it simple"), and DRY ("Do it once"). Default to surgical diffs (≤3 lines explanation, zero ceremony); reserve blueprint dumps strictly for public route or schema changes.
+  Adaptive execution gate: 7-Rung Ladder, KISS ("Do it simple"), and DRY ("Do it once"). Default to surgical diffs (≤3 lines explanation, caller blast-radius grep, zero ceremony); reserve blueprint dumps strictly for public route or schema changes.
+license: MIT
+compatibility: Cross-IDE markdown skill pack (Cursor, Claude Code, Antigravity, Codex, Zed, Copilot). No binaries required.
+metadata:
+  author: Atofinite5
+  version: "3.3.0"
 ---
 
 # Adaptive Execution & Core Principles

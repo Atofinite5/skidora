@@ -75,9 +75,10 @@ When the task is a bug fix, refactor, typo, single-function change, or dependenc
    - **Rung 5 (Existing Dependency):** Use already-installed libraries.
    - **Rung 6 (One-Liner):** Keep it cleanly in one line if possible (KISS: "Do it simple").
    - **Rung 7 (Minimum Viable Code):** Write the absolute minimum safe code that fixes the root cause.
-2. **Response:** Maximum **3 lines of explanation** + code diff.
-3. **Paperwork:** **Zero** markdown files created. Never create `draft.md`, `plan.md`, or `graph.md`.
-4. **Memory:** Silently append one line to `.skidora/recover.md`:
+2. **Blast-Radius Check:** When editing a shared helper, signature, or type, grep callers across the repo before claiming done.
+3. **Response:** Maximum **3 lines of explanation** + code diff.
+4. **Paperwork:** **Zero** markdown files created. Never create `draft.md`, `plan.md`, or `graph.md`.
+5. **Memory:** Silently append one line to `.skidora/recover.md`:
    `- [YYYY-MM-DD] Fixed <issue> in <file>. (<tests pass>)`
 
 ---

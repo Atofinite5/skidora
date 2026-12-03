@@ -37,6 +37,7 @@ Before writing any new code, step down the ladder and **stop at the first rung t
 
 - **Surgical Mode (Default — 90% of tasks):**
   - Use 7-Rung Ladder (stop at the first rung that holds).
+  - **Blast-Radius Check:** When editing a shared helper, signature, or type, grep callers across the repo before claiming done.
   - Response capped at **3 lines or fewer** + code diff.
   - Zero markdown files dumped.
   - Silently record a 1-line summary into `.skidora/recover.md`.

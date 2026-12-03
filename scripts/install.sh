@@ -56,6 +56,9 @@ HUB_REQUIRED=(
   examples.md
   project-kit/AGENTS.md
   templates/proof-of-work.md
+  templates/question-block.md
+  templates/architecture.md
+  templates/connection-health.md
 )
 
 # skills-cli can hang forever; local prune/sync/symlink is the source of truth.
@@ -138,9 +141,10 @@ AGENT_HOMES=(
   "$HOME/.cursor/skills"
   "$HOME/.claude/skills"
   "$HOME/.codex/skills"
+  "$HOME/.gemini/antigravity/skills"
 )
 
-echo "🔗 Symlinking installed skills into Cursor / Claude / Codex (copy is a hard error)..."
+echo "🔗 Symlinking installed skills into Cursor / Claude / Codex / Antigravity (copy is a hard error)..."
 for target_dir in "${AGENT_HOMES[@]}"; do
   parent_home="$(dirname "$target_dir")"
   [[ -d "$parent_home" ]] || continue
@@ -179,14 +183,18 @@ same_file "$ROOT/evals/traces.md" "$ROOT/skills/skidora/evals/traces.md"
 same_file "$ROOT/project-kit/AGENTS.md" "$ROOT/skills/skidora/project-kit/AGENTS.md"
 same_file "$ROOT/templates/proof-of-work.md" "$ROOT/skills/skidora/templates/proof-of-work.md"
 same_file "$ROOT/templates/question-block.md" "$ROOT/skills/skidora/templates/question-block.md"
+same_file "$ROOT/templates/architecture.md" "$ROOT/skills/skidora/templates/architecture.md"
+same_file "$ROOT/templates/connection-health.md" "$ROOT/skills/skidora/templates/connection-health.md"
 
-echo "🔎 Hub files that Boot/Trace Obedience name must exist in the installed folder..."
-for f in "${HUB_REQUIRED[@]}"; do
-  if [[ ! -f "$AGENTS_SKILLS_DIR/skidora/$f" ]]; then
-    echo "ERROR: installed hub missing $f (would fail a turn on a missing file)" >&2
-    fail=1
-  fi
-done
+if [[ " ${SKILL_ARR[*]} " == *" skidora "* ]]; then
+  echo "🔎 Hub files that Boot/Trace Obedience name must exist in the installed folder..."
+  for f in "${HUB_REQUIRED[@]}"; do
+    if [[ ! -f "$AGENTS_SKILLS_DIR/skidora/$f" ]]; then
+      echo "ERROR: installed hub missing $f (would fail a turn on a missing file)" >&2
+      fail=1
+    fi
+  done
+fi
 
 echo "🔎 Leftover v1/v2 dirs must be gone; plan.md skills must not remain..."
 for target_dir in "${PRUNE_DIRS[@]}"; do
@@ -208,10 +216,18 @@ for target_dir in "${PRUNE_DIRS[@]}"; do
   fi
 done
 
-if [[ ! -L "$HOME/.cursor/skills/skidora" ]]; then
-  echo "ERROR: ~/.cursor/skills/skidora is not a symlink" >&2
-  fail=1
-fi
+symlinked_homes=0
+for target_dir in "${AGENT_HOMES[@]}"; do
+  parent_home="$(dirname "$target_dir")"
+  [[ -d "$parent_home" ]] || continue
+  symlinked_homes=$((symlinked_homes + 1))
+  for s in "${SKILL_ARR[@]}"; do
+    if [[ ! -L "$target_dir/$s" ]]; then
+      echo "ERROR: $target_dir/$s is not a symlink" >&2
+      fail=1
+    fi
+  done
+done
 
 if [[ "$fail" -ne 0 ]]; then
   echo "ERROR: install did not tell the truth. Fix the pack and rerun." >&2
@@ -219,4 +235,8 @@ if [[ "$fail" -ne 0 ]]; then
 fi
 
 echo "OK default pack: ${SKILL_ARR[*]}"
-echo "OK Cursor symlink: ~/.cursor/skills/skidora -> $(readlink "$HOME/.cursor/skills/skidora")"
+if [[ -L "$HOME/.cursor/skills/skidora" ]]; then
+  echo "OK Cursor symlink: ~/.cursor/skills/skidora -> $(readlink "$HOME/.cursor/skills/skidora")"
+elif [[ "$symlinked_homes" -eq 0 ]]; then
+  echo "OK installed to $AGENTS_SKILLS_DIR (no Cursor/Claude/Codex/Antigravity home directory detected)"
+fi

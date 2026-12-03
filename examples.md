@@ -66,3 +66,44 @@ Three concrete traces demonstrate Skidora execution in practice.
    - Next: Implement refresh token rotation in `auth/refresh.ts`
    ```
 4. **Action:** Begin immediate execution on `auth/refresh.ts`.
+
+---
+
+## Trace 4: Connection Health Map (On-Request Architecture Scan)
+
+**User Prompt:** `is checkout wired? show connections`
+
+**Agent Execution:**
+1. **Scan First:** Runs `rg -n` across real router/service files (`app/api/checkout/route.ts:14`, `lib/payments/stripe.ts:42`, `db/orders.ts:19`).
+2. **Color from Same-Turn Evidence Only:**
+   - Checkout route test ran this turn and passed → `ok` (**green**).
+   - Stripe client + Orders store linked statically, Pass B not run → `stale` (**yellow**).
+   - Zero `graph.md` or `architecture.md` files written.
+3. **Response to User:**
+   ```markdown
+   Connection health — 3 hops. 1 green / 2 yellow / 0 orange / 0 red.
+   ```
+   ```mermaid
+   %%{init: {"theme":"dark"}}%%
+   flowchart LR
+     classDef ok fill:#052e16,stroke:#4ade80,color:#bbf7d0,stroke-width:2px
+     classDef stale fill:#422006,stroke:#facc15,color:#fde68a,stroke-width:3px
+     classDef torn fill:#431407,stroke:#fb923c,color:#fed7aa,stroke-width:4px
+     classDef down fill:#450a0a,stroke:#f87171,color:#fecaca,stroke-width:5px
+
+     C[Client]
+     R["POST /api/checkout<br/>app/api/checkout/route.ts:14"]
+     H["createIntent<br/>lib/payments/stripe.ts:42"]
+     S["insertOrder<br/>db/orders.ts:19"]
+     C -->|ok| R
+     R -->|stale| H
+     H -->|stale| S
+     class R ok
+     class H stale
+     class S stale
+     linkStyle 0 stroke:#4ade80,stroke-width:2px
+     linkStyle 1 stroke:#facc15,stroke-width:3px
+     linkStyle 2 stroke:#facc15,stroke-width:3px
+   ```
+   - **Brightest hop:** `yellow` — `lib/payments/stripe.ts:42` & `db/orders.ts:19` (`UNVERIFIED` runtime this turn).
+   - **Next:** Run integration test covering `lib/payments/stripe.ts:42` -> `db/orders.ts:19`.

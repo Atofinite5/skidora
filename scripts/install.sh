@@ -229,6 +229,12 @@ for target_dir in "${AGENT_HOMES[@]}"; do
   done
 done
 
+if [[ -f "$ROOT/scripts/audit-pack.py" ]] && command -v python3 >/dev/null 2>&1; then
+  if ! python3 "$ROOT/scripts/audit-pack.py" "$ROOT"; then
+    fail=1
+  fi
+fi
+
 if [[ "$fail" -ne 0 ]]; then
   echo "ERROR: install did not tell the truth. Fix the pack and rerun." >&2
   exit 1

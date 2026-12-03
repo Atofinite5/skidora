@@ -2,9 +2,19 @@
 # Drop portable Skidora boot files into any project so every agent self-starts.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET="${1:-}"
+TARGET=""
+WITH_HOOKS=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --with-hooks) WITH_HOOKS=true ;;
+    -*) echo "Unknown option: $arg" >&2; exit 1 ;;
+    *) TARGET="$arg" ;;
+  esac
+done
+
 if [[ -z "$TARGET" ]]; then
-  echo "Usage: bash scripts/install-project.sh <project-root>" >&2
+  echo "Usage: bash scripts/install-project.sh <project-root> [--with-hooks]" >&2
   exit 1
 fi
 TARGET="$(cd "$TARGET" && pwd)"
@@ -69,4 +79,28 @@ EOF
   echo "Initialized $TARGET/.skidora/recover.md"
 elif command -v skidora >/dev/null 2>&1; then
   skidora doctor --path "$TARGET" || true
+fi
+
+if [[ "$WITH_HOOKS" == true ]]; then
+  cp "$ROOT/scripts/skidora-guard.sh" "$TARGET/.skidora/tools/skidora-guard.sh"
+  chmod +x "$TARGET/.skidora/tools/skidora-guard.sh"
+  echo "Installed $TARGET/.skidora/tools/skidora-guard.sh"
+
+  if [[ ! -f "$TARGET/.claude/settings.local.json" ]]; then
+    mkdir -p "$TARGET/.claude"
+    cp "$KIT/hooks/claude-settings.json" "$TARGET/.claude/settings.local.json"
+    echo "Installed $TARGET/.claude/settings.local.json (PreToolUse guard)"
+  else
+    echo "Skipped .claude/settings.local.json (already exists; merge $KIT/hooks/claude-settings.json manually)"
+  fi
+
+  if [[ -d "$TARGET/.git" && ! -e "$TARGET/.git/hooks/pre-commit" ]]; then
+    mkdir -p "$TARGET/.git/hooks"
+    cat > "$TARGET/.git/hooks/pre-commit" <<'EOF'
+#!/usr/bin/env bash
+exec bash "$(git rev-parse --show-toplevel)/.skidora/tools/skidora-guard.sh" --pre-commit
+EOF
+    chmod +x "$TARGET/.git/hooks/pre-commit"
+    echo "Installed $TARGET/.git/hooks/pre-commit"
+  fi
 fi

@@ -18,7 +18,7 @@ Pass B must quote literal command and actual output run during this turn. If not
 2. Else: user-pasted HAR or curl. Filter HAR `response.status >= 400`. Reproduce locally.
 3. Never invent an unauthenticated fetch when Jam MCP is absent. Never ban Jam when it is present.
 
-Optional local extras (not in the skill pack): `scripts/trace-extract.js` parses a pasted HAR.
+Optional local extras (not in the skill pack): `scripts/trace-extract.js` parses a pasted HAR or trace JSON, redacts sensitive headers/query tokens by default (`--unsafe-raw-headers` to opt out), and single-quotes cURL arguments. `scripts/audit-pack.py` validates pack security and parity.
 
 ## Bounded Retry Loop
 

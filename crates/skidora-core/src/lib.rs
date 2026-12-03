@@ -511,6 +511,306 @@ pub fn doctor(root: &Path, skill: Option<&SkillPaths>) -> DoctorReport {
     DoctorReport { checks }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkillRoute {
+    pub name: String,
+    pub active: bool,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedEdgeCase {
+    pub id: String,
+    pub severity: String,
+    pub target: String,
+    pub title: String,
+    pub proof: String,
+    pub skill: String,
+    pub action: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueueReport {
+    pub dispatched: Vec<SkillRoute>,
+    pub confirmed: Vec<VerifiedEdgeCase>,
+    pub filtered_false_positives: usize,
+    pub consent_prompt: String,
+    pub resolve_queue: Vec<String>,
+}
+
+impl QueueReport {
+    pub fn render(&self) -> String {
+        let active: Vec<&str> = self
+            .dispatched
+            .iter()
+            .filter(|s| s.active)
+            .map(|s| s.name.as_str())
+            .collect();
+        let skipped: Vec<String> = self
+            .dispatched
+            .iter()
+            .filter(|s| !s.active)
+            .map(|s| format!("{} ({})", s.name, s.reason))
+            .collect();
+
+        let mut out = vec![
+            "# Skidora Insider Queue Review".to_string(),
+            String::new(),
+            format!("Dispatched Skills: {}", active.join(", ")),
+        ];
+        if !skipped.is_empty() {
+            out.push(format!("Skipped Skills: {}", skipped.join("; ")));
+        }
+        out.push(format!(
+            "Queue: [Q1] Dispatch (DONE) -> [Q2] Hunt/Verify ({} confirmed / {} filtered) -> [Q3] Consent",
+            self.confirmed.len(),
+            self.filtered_false_positives
+        ));
+        out.push(String::new());
+        if self.confirmed.is_empty() {
+            out.push("## Verified Edge Cases\n- None".into());
+        } else {
+            out.push("## Verified Edge Cases".into());
+            for item in &self.confirmed {
+                out.push(format!(
+                    "- [{}] ({}) `{}` — {} [{}]",
+                    item.id, item.severity, item.target, item.title, item.proof
+                ));
+            }
+        }
+        out.push(String::new());
+        out.push(self.consent_prompt.clone());
+        if !self.resolve_queue.is_empty() {
+            out.push(String::new());
+            out.push("## Approved Resolve Queue".into());
+            out.extend(self.resolve_queue.iter().cloned());
+        }
+        out.join("\n")
+    }
+}
+
+/// Run the local Insider Queue: dispatch matching skills, hunt & second-point verify edge cases,
+/// and generate the Consent Gate + Resolve Queue.
+pub fn orchestrate_queue(root: &Path, task: &str, approve_all: bool) -> QueueReport {
+    let lower = task.to_ascii_lowercase();
+    let has_beam = root.join("mix.exs").is_file() || root.join("rebar.config").is_file();
+    let has_router = ["app/api", "src/routes", "routes"]
+        .iter()
+        .any(|p| root.join(p).is_dir());
+    let has_tests = ["tests", "test", "__tests__"]
+        .iter()
+        .any(|p| root.join(p).is_dir());
+    let paths = ProjectPaths::new(root);
+    let has_recover = paths.recover().is_file();
+    let has_boot = ["AGENTS.md", "CLAUDE.md"].iter().any(|f| {
+        fs::read_to_string(root.join(f))
+            .map(|c| c.contains("Skidora"))
+            .unwrap_or(false)
+    });
+    let has_guard = paths.tools().join("skidora-guard.sh").is_file()
+        || root.join("scripts/skidora-guard.sh").is_file()
+        || root.join(".git/hooks/pre-commit").is_file();
+
+    let helix_needed = !has_recover
+        || ["recover", "resume", "memory", "review", "audit", "queue"]
+            .iter()
+            .any(|k| lower.contains(k));
+    let verify_needed = has_router
+        || ["verify", "audit", "review", "test", "security", "queue"]
+            .iter()
+            .any(|k| lower.contains(k));
+    let backend_needed = has_router
+        || [
+            "route", "api", "endpoint", "cors", "mermaid", "wire", "backend",
+        ]
+        .iter()
+        .any(|k| lower.contains(k));
+
+    let dispatched = vec![
+        SkillRoute {
+            name: "skidora".into(),
+            active: true,
+            reason: "Master orchestrator & queue controller".into(),
+        },
+        SkillRoute {
+            name: "skidora-when-not".into(),
+            active: true,
+            reason: "7-Rung Ladder, KISS/DRY, caller blast-radius grep".into(),
+        },
+        SkillRoute {
+            name: "skidora-helix".into(),
+            active: helix_needed,
+            reason: if helix_needed {
+                "Manage single-file .skidora/recover.md (<40 lines)".into()
+            } else {
+                "No session memory update requested".into()
+            },
+        },
+        SkillRoute {
+            name: "skidora-verify".into(),
+            active: verify_needed,
+            reason: if verify_needed {
+                "Dual-pass proof and second-point verification".into()
+            } else {
+                "Surgical mode only".into()
+            },
+        },
+        SkillRoute {
+            name: "skidora-backend".into(),
+            active: backend_needed,
+            reason: if backend_needed {
+                "Router surface or backend intent detected".into()
+            } else {
+                "No router/API intent detected".into()
+            },
+        },
+        SkillRoute {
+            name: "skidora-erlang-elixir".into(),
+            active: has_beam,
+            reason: if has_beam {
+                "mix.exs or rebar.config present (BEAM/OTP)".into()
+            } else {
+                "Skipped: non-BEAM repository".into()
+            },
+        },
+    ];
+
+    let mut confirmed = Vec::new();
+    let mut filtered_false_positives = 0usize;
+    let mut next_id = 1usize;
+    let mut push_issue =
+        |severity: &str, target: &str, title: &str, proof: &str, skill: &str, action: &str| {
+            confirmed.push(VerifiedEdgeCase {
+                id: format!("E{next_id}"),
+                severity: severity.into(),
+                target: target.into(),
+                title: title.into(),
+                proof: proof.into(),
+                skill: skill.into(),
+                action: action.into(),
+            });
+            next_id += 1;
+        };
+
+    for slop in [
+        "plan.md",
+        "draft.md",
+        "graph.md",
+        ".skidora/plan.md",
+        ".skidora/draft.md",
+        ".skidora/graph.md",
+    ] {
+        if root.join(slop).exists() {
+            push_issue(
+                "P0",
+                &format!("{slop}:1"),
+                "Disallowed multi-file paperwork artifact exists",
+                "Verified file present on disk",
+                "skidora-helix",
+                &format!("Consolidate into .skidora/recover.md and remove {slop}"),
+            );
+        }
+    }
+
+    if !has_recover {
+        push_issue(
+            "P1",
+            ".skidora/recover.md:1",
+            "Missing single-file Helix memory ledger",
+            "Verified .skidora/recover.md does not exist",
+            "skidora-helix",
+            "Run `skidora init` to create .skidora/recover.md",
+        );
+    } else if let Ok(text) = fs::read_to_string(paths.recover()) {
+        let count = text.lines().count();
+        if count > MAX_RECOVER_LINES {
+            push_issue(
+                "P1",
+                &format!(".skidora/recover.md:{count}"),
+                "Helix ledger exceeds <40-line cap",
+                "Line count verified above 39",
+                "skidora-helix",
+                "Prune older milestones beyond last 8",
+            );
+        }
+        if let Some(kind) = contains_secret(&text) {
+            push_issue(
+                "P0",
+                ".skidora/recover.md:1",
+                "Potential secret stored in recover.md",
+                &format!("Second-point scan matched {kind}"),
+                "skidora-helix",
+                "Remove secret and replace with [REDACTED]",
+            );
+        }
+    }
+
+    if !has_boot {
+        push_issue(
+            "P1",
+            "AGENTS.md:1",
+            "Repo lacks Skidora boot contract",
+            "Checked AGENTS.md & CLAUDE.md; neither mentions Skidora",
+            "skidora",
+            "Run scripts/install-project.sh to append boot contract",
+        );
+    }
+
+    if !has_guard {
+        push_issue(
+            "P1",
+            ".skidora/tools/skidora-guard.sh:1",
+            "Deterministic guard hook not installed",
+            "Checked .skidora/tools & .git/hooks/pre-commit; none present",
+            "skidora-verify",
+            "Install guard hook with --with-hooks",
+        );
+    }
+
+    if has_router {
+        if has_tests {
+            filtered_false_positives += 1;
+        } else {
+            push_issue(
+                "P1",
+                "routes:1",
+                "Router directory present with no tests directory",
+                "Checked tests/, test/, __tests__; none found",
+                "skidora-verify",
+                "Add negative (401/400) + positive (200) integration tests",
+            );
+        }
+    }
+
+    let consent_prompt = match confirmed.len() {
+        0 => "No confirmed issues found; nothing to resolve.".into(),
+        1 => "Can I solve this 1 confirmed issue now? (all / P0 only / #ids / skip)".into(),
+        n => format!("Can I solve these {n} confirmed issues now? (all / P0 only / #ids / skip)"),
+    };
+
+    let resolve_queue = if approve_all {
+        confirmed
+            .iter()
+            .map(|c| {
+                format!(
+                    "- [{}] (via `{}`) `{}` -> {}",
+                    c.id, c.skill, c.target, c.action
+                )
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    QueueReport {
+        dispatched,
+        confirmed,
+        filtered_false_positives,
+        consent_prompt,
+        resolve_queue,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -618,6 +918,30 @@ mod tests {
         let zombie = doctor(dir.path(), Some(&skill));
         assert!(!zombie.all_ok());
         assert!(zombie.render().contains("skidora-planning"));
+    }
+
+    #[test]
+    fn queue_dispatches_beam_strictly_and_filters_mitigated_routes() {
+        let dir = tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("routes")).unwrap();
+        fs::create_dir_all(dir.path().join("tests")).unwrap();
+        let node_rep = orchestrate_queue(dir.path(), "review routes", false);
+        assert!(node_rep
+            .dispatched
+            .iter()
+            .any(|s| s.name == "skidora-erlang-elixir" && !s.active));
+        assert_eq!(node_rep.filtered_false_positives, 1);
+        assert!(node_rep.consent_prompt.contains("Can I solve these"));
+
+        let approved = orchestrate_queue(dir.path(), "review routes", true);
+        assert_eq!(approved.resolve_queue.len(), approved.confirmed.len());
+
+        fs::write(dir.path().join("mix.exs"), "defmodule Demo do end\n").unwrap();
+        let beam_rep = orchestrate_queue(dir.path(), "review otp", false);
+        assert!(beam_rep
+            .dispatched
+            .iter()
+            .any(|s| s.name == "skidora-erlang-elixir" && s.active));
     }
 
     #[test]

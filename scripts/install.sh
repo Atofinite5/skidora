@@ -59,6 +59,7 @@ HUB_REQUIRED=(
   templates/question-block.md
   templates/architecture.md
   templates/connection-health.md
+  templates/review-consent.md
 )
 
 # skills-cli can hang forever; local prune/sync/symlink is the source of truth.
@@ -185,6 +186,7 @@ same_file "$ROOT/templates/proof-of-work.md" "$ROOT/skills/skidora/templates/pro
 same_file "$ROOT/templates/question-block.md" "$ROOT/skills/skidora/templates/question-block.md"
 same_file "$ROOT/templates/architecture.md" "$ROOT/skills/skidora/templates/architecture.md"
 same_file "$ROOT/templates/connection-health.md" "$ROOT/skills/skidora/templates/connection-health.md"
+same_file "$ROOT/templates/review-consent.md" "$ROOT/skills/skidora/templates/review-consent.md"
 
 if [[ " ${SKILL_ARR[*]} " == *" skidora "* ]]; then
   echo "🔎 Hub files that Boot/Trace Obedience name must exist in the installed folder..."

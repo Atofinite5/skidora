@@ -67,6 +67,15 @@ Skidora runs standalone. If sibling skills are installed, read them; otherwise e
 | NLP query to backend route, torn router graph, architecture map, mermaid, connection health | `skidora-backend` | Map natural language to physical router code; in-memory torn resolution; **Connection Health Map** (green/yellow/orange/red mermaid in chat, no `graph.md`). |
 | `mix.exs` or `rebar.config` present AND Erlang/Elixir/OTP work | `skidora-erlang-elixir` | BEAM OTP worker/supervisor architecture & Mix test gate. Skip this row on non-BEAM repos. |
 
+### 2b. Insider Queue & Review-to-Resolve Pipeline
+
+For reviews, audits, wiring checks, or multi-step work (run `python3 scripts/skidora-orchestrate.py . --task "<prompt>"` or `skidora queue` when inside repo):
+1. **Skill Dispatch:** Select only matching sibling skills from Section 2; skip irrelevant stack skills.
+2. **Process Queue:** Step in memory through `[Boot/Memory -> Harness -> Edge-Case Hunt -> Second-Point Verify -> Consent -> Resolve]` (no `plan.md`).
+3. **Edge-Case Hunt + Second-Point Verifier:** Check each item for auth/CORS/timeout/SSRF/secret/caller/test gaps, then independently verify surrounding code, callers, and tests to classify `CONFIRMED_ISSUE`, `FALSE_POSITIVE` (drop), or `UNVERIFIED`.
+4. **Review & Consent Gate:** Render verified items via `templates/review-consent.md` with `file:line` proof and ask: **"Can I solve these N confirmed issues now? (all / P0 only / #ids / skip)"** — wait for reply.
+5. **Resolve Loop:** On approval, enqueue selected review items back into the execution loop, patch via Surgical/Blueprint rules, verify Pass A + Pass B, and log one line to `.skidora/recover.md`.
+
 ---
 
 ## 3. Surgical Mode Execution Rules (90% of Tasks)

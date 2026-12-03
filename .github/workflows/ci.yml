@@ -30,14 +30,15 @@ jobs:
           bash -n scripts/install.sh
           bash -n scripts/install-project.sh
           bash -n scripts/skidora-guard.sh
+          bash -n scripts/bootstrap-extras.sh
 
-      - name: Sandbox-test installer scripts
+      - name: Sandbox-test installer and bootstrap scripts
         run: |
-
           TMP_HOME="$(mktemp -d)"
           TMP_BIN="$(mktemp -d)"
           TMP_PROJ="$(mktemp -d)"
-          trap 'rm -rf "$TMP_HOME" "$TMP_BIN" "$TMP_PROJ"' EXIT
+          TMP_BOOT="$(mktemp -d)"
+          trap 'rm -rf "$TMP_HOME" "$TMP_BIN" "$TMP_PROJ" "$TMP_BOOT"' EXIT
 
           printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP_BIN/npx"
           chmod +x "$TMP_BIN/npx"
@@ -54,10 +55,17 @@ jobs:
           test -L "$TMP_HOME/.codex/skills/skidora"
           test -L "$TMP_HOME/.gemini/antigravity/skills/skidora"
 
-          bash scripts/install-project.sh "$TMP_PROJ"
+          bash scripts/install-project.sh "$TMP_PROJ" --with-hooks
           test -f "$TMP_PROJ/AGENTS.md"
           test -f "$TMP_PROJ/CLAUDE.md"
           test -f "$TMP_PROJ/.skidora/recover.md"
+          test -f "$TMP_PROJ/.skidora/tools/skidora-guard.sh"
+
+          SKIDORA_SRC="$PWD" bash scripts/bootstrap-extras.sh "$TMP_BOOT" --with-hooks
+          test -f "$TMP_BOOT/.skidora/tools/skidora-orchestrate.py"
+          test -f "$TMP_BOOT/.skidora/tools/skidora-guard.sh"
+          test -f "$TMP_BOOT/.skidora/tools/trace-extract.js"
+          python3 "$TMP_BOOT/.skidora/tools/skidora-orchestrate.py" "$TMP_BOOT" --task "verify harness" >/dev/null
 
   rust:
     runs-on: ubuntu-latest

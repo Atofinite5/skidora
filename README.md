@@ -69,11 +69,20 @@ Default `*` is the **4 core** skills (`skidora`, `skidora-when-not`, `skidora-he
 
 ```bash
 # Prunes v1/v2 leftovers, installs the default pack, copies evals/examples/kit,
-# symlinks into ~/.cursor/skills (fails if the link is a copy), fails if plan.md skills remain:
+# symlinks into ~/.cursor, ~/.claude, ~/.codex, and ~/.gemini/antigravity/skills,
+# and fails if plan.md skills or doc drift remain:
 bash scripts/install.sh
 ```
 
-*(After installing, reload Cursor: `Cmd + Shift + P` → "Developer: Reload Window").*
+*(After installing, reload your IDE window, e.g. Cursor: `Cmd + Shift + P` → "Developer: Reload Window".)*
+
+### Before vs. After Skidora
+
+| Task | Vanilla Agent | With Skidora |
+|---|---|---|
+| **1-line bug fix** | Creates `plan.md`, writes 300 words, skips regression grep | 7-Rung Ladder + caller grep, ≤3-line summary, 1 silent line in `.skidora/recover.md` |
+| **New API endpoint** | Invents `/api/v1/update`, claims `"200 OK"` without running curl | Maps real router `file:line`, runs Pass A + Pass B (or marks `UNVERIFIED`) + 3-line badge |
+| **Architecture check** | Writes stale `graph.md` from memory | Scans real routers first, draws in-chat **Connection Health Map** ([Trace 4](./examples.md#trace-4-connection-health-map-on-request-architecture-scan)) |
 
 ### Inspect the Pack
 
@@ -152,7 +161,7 @@ When you ask “is it wired?” or for architecture / mermaid / connections, the
 | **Orange** | 4px | Linked but the hop is sick (missing schema, rustc warning, torn handler) |
 | **Red** | 5px | Broken (compile error, 5xx, dangling edge) |
 
-Brighter and thicker means more danger. Green is illegal without evidence from this turn. Canonical stencil: [`skills/skidora/templates/connection-health.md`](./skills/skidora/templates/connection-health.md).
+Brighter and thicker means more danger. Green is illegal without evidence from this turn. Canonical stencil: [`skills/skidora/templates/connection-health.md`](./skills/skidora/templates/connection-health.md) (walkthrough in [Trace 4](./examples.md#trace-4-connection-health-map-on-request-architecture-scan)).
 
 ---
 

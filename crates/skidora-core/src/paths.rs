@@ -71,13 +71,15 @@ pub struct SkillPaths {
     pub root: PathBuf,
 }
 
+impl Default for SkillPaths {
+    fn default() -> Self {
+        Self::new(default_skill_dir())
+    }
+}
+
 impl SkillPaths {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
-    }
-
-    pub fn default() -> Self {
-        Self::new(default_skill_dir())
     }
 
     pub fn index(&self) -> PathBuf {

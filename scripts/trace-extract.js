@@ -15,32 +15,80 @@
 
 const fs = require('fs');
 
-function toCurl(entry) {
-  const method = (entry.method || entry.request?.method || 'GET').toUpperCase();
-  const url = entry.url || entry.request?.url || '';
-  let cmd = `curl -v -X ${method} "${url}"`;
+const SENSITIVE_HEADERS = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'set-cookie',
+  'x-api-key',
+  'x-auth-token',
+  'x-csrf-token',
+]);
 
-  const headers = entry.headers || entry.request?.headers || [];
+const SENSITIVE_QUERY_KEYS = new Set([
+  'token',
+  'access_token',
+  'auth',
+  'api_key',
+  'apikey',
+  'key',
+  'secret',
+  'password',
+  'signature',
+  'sig',
+]);
+
+function shellQuote(value) {
+  return `'${String(value).replace(/'/g, "'\\''")}'`;
+}
+
+function redactUrl(rawUrl, redactSecrets) {
+  if (!redactSecrets || !rawUrl) return String(rawUrl || '');
+  const str = String(rawUrl);
+  try {
+    const isAbsolute = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(str);
+    const parsed = new URL(str, isAbsolute ? undefined : 'http://skidora.invalid');
+    for (const [k] of parsed.searchParams) {
+      if (SENSITIVE_QUERY_KEYS.has(k.toLowerCase())) {
+        parsed.searchParams.set(k, 'REDACTED');
+      }
+    }
+    return isAbsolute ? parsed.toString() : `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return str;
+  }
+}
+
+function normalizeHeaders(headers) {
   if (Array.isArray(headers)) {
-    for (const h of headers) {
-      const name = h.name || h.key;
-      const val = h.value;
-      if (name && val && !['host', 'content-length', 'connection'].includes(name.toLowerCase())) {
-        cmd += ` \\\n  -H "${name}: ${String(val).replace(/"/g, '\\"')}"`;
-      }
-    }
-  } else if (typeof headers === 'object') {
-    for (const [name, val] of Object.entries(headers)) {
-      if (!['host', 'content-length', 'connection'].includes(name.toLowerCase())) {
-        cmd += ` \\\n  -H "${name}: ${String(val).replace(/"/g, '\\"')}"`;
-      }
-    }
+    return headers
+      .filter((h) => h && (h.name || h.key) && h.value !== undefined)
+      .map((h) => [String(h.name || h.key), String(h.value)]);
+  }
+  if (headers && typeof headers === 'object') {
+    return Object.entries(headers).map(([k, v]) => [String(k), String(v)]);
+  }
+  return [];
+}
+
+function toCurl(entry, options = {}) {
+  const redactSecrets = options.redactSecrets !== false;
+  const rawMethod = String(entry.method || entry.request?.method || 'GET').toUpperCase();
+  const method = /^[A-Z]+$/.test(rawMethod) ? rawMethod : 'GET';
+  const url = redactUrl(entry.url || entry.request?.url || '', redactSecrets);
+  let cmd = `curl -v -X ${shellQuote(method)} ${shellQuote(url)}`;
+
+  for (const [name, val] of normalizeHeaders(entry.headers || entry.request?.headers)) {
+    const lower = name.toLowerCase();
+    if (['host', 'content-length', 'connection'].includes(lower)) continue;
+    const safeVal = redactSecrets && SENSITIVE_HEADERS.has(lower) ? '[REDACTED]' : val;
+    cmd += ` \\\n  -H ${shellQuote(`${name}: ${safeVal}`)}`;
   }
 
   const body = entry.body || entry.request?.postData?.text || null;
   if (body && method !== 'GET' && method !== 'HEAD') {
     const safeBody = typeof body === 'string' ? body : JSON.stringify(body);
-    cmd += ` \\\n  --data '${safeBody.replace(/'/g, "'\\''")}'`;
+    cmd += ` \\\n  --data ${shellQuote(safeBody)}`;
   }
 
   return cmd;
@@ -55,8 +103,9 @@ function parseData(raw) {
   }
 }
 
-function extractFailures(data) {
+function extractFailures(data, options = {}) {
   const failures = [];
+  const redactSecrets = options.redactSecrets !== false;
 
   // HAR format: data.log.entries
   if (data.log && Array.isArray(data.log.entries)) {
@@ -65,11 +114,11 @@ function extractFailures(data) {
       if (status >= 400 || status === 0) {
         failures.push({
           method: entry.request?.method || 'GET',
-          url: entry.request?.url || '',
+          url: redactUrl(entry.request?.url || '', redactSecrets),
           status,
           statusText: entry.response?.statusText || (status === 0 ? 'Network/CORS Failed' : ''),
           time: entry.time ? `${Math.round(entry.time)}ms` : '—',
-          curl: toCurl(entry),
+          curl: toCurl(entry, { redactSecrets }),
           errorResponse: entry.response?.content?.text || '—'
         });
       }
@@ -81,11 +130,11 @@ function extractFailures(data) {
       if (item.status >= 400 || item.error || item.status === 0) {
         failures.push({
           method: item.method || 'GET',
-          url: item.url || '',
+          url: redactUrl(item.url || '', redactSecrets),
           status: item.status || 0,
           statusText: item.error || item.statusText || 'Error',
           time: item.durationMs ? `${item.durationMs}ms` : '—',
-          curl: item.curl || toCurl(item),
+          curl: (!redactSecrets && item.curl) ? item.curl : toCurl(item, { redactSecrets }),
           errorResponse: item.responseBody || '—'
         });
       }
@@ -108,7 +157,9 @@ function suggestRouterFile(urlStr) {
 }
 
 function main() {
-  const fileArg = process.argv[2];
+  const args = process.argv.slice(2);
+  const unsafeRaw = args.includes('--unsafe-raw-headers');
+  const fileArg = args.find((a) => a !== '--unsafe-raw-headers');
 
   if (fileArg && fileArg !== '-') {
     if (!fs.existsSync(fileArg)) {
@@ -116,19 +167,19 @@ function main() {
       process.exit(1);
     }
     const content = fs.readFileSync(fileArg, 'utf8');
-    runExtraction(content);
+    runExtraction(content, { redactSecrets: !unsafeRaw });
   } else {
     // Read from STDIN
     let input = '';
     process.stdin.setEncoding('utf8');
     process.stdin.on('data', chunk => { input += chunk; });
-    process.stdin.on('end', () => { runExtraction(input); });
+    process.stdin.on('end', () => { runExtraction(input, { redactSecrets: !unsafeRaw }); });
   }
 }
 
-function runExtraction(content) {
+function runExtraction(content, options = {}) {
   const data = parseData(content);
-  const failures = extractFailures(data);
+  const failures = extractFailures(data, options);
 
   if (failures.length === 0) {
     console.log('✅ No failed network requests (HTTP >= 400) detected.');
@@ -146,4 +197,6 @@ function runExtraction(content) {
 
 if (require.main === module) {
   main();
+} else {
+  module.exports = { toCurl, extractFailures, redactUrl, shellQuote };
 }

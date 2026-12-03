@@ -93,6 +93,152 @@ fn dash_block(value: &str) -> String {
     }
 }
 
+const MAX_RECOVER_LINES: usize = 39;
+const MAX_KEPT_MILESTONES: usize = 8;
+const ZOMBIE_SKILLS: &[&str] = &[
+    "skidora-planning",
+    "skidora-gsd",
+    "skidora-network",
+    "skidora-intake",
+    "skidora-graphifier",
+    "skidora-frontend",
+    "skidora-cd",
+    "skidora-security",
+    "skidora-agent-handling",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DoctorCheck {
+    pub name: String,
+    pub ok: bool,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DoctorReport {
+    pub checks: Vec<DoctorCheck>,
+}
+
+impl DoctorReport {
+    pub fn all_ok(&self) -> bool {
+        self.checks.iter().all(|c| c.ok)
+    }
+
+    pub fn render(&self) -> String {
+        self.checks
+            .iter()
+            .map(|c| {
+                let tag = if c.ok { "PASS" } else { "FAIL" };
+                format!("[{tag}] {}: {}", c.name, c.detail)
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// Detect common API keys, bearer tokens, or private key blocks before writing memory.
+pub fn contains_secret(text: &str) -> Option<&'static str> {
+    if text.contains("-----BEGIN ") && text.contains("PRIVATE KEY-----") {
+        return Some("private key material");
+    }
+
+    let prefixes = [
+        "sk-",
+        "sk_live_",
+        "ghp_",
+        "gho_",
+        "github_pat_",
+        "xoxb-",
+        "xoxp-",
+        "AKIA",
+    ];
+    for word in text.split_whitespace() {
+        let trimmed = word.trim_matches(|c: char| matches!(c, '"' | '\'' | ',' | ';' | '(' | ')'));
+        if prefixes
+            .iter()
+            .any(|p| trimmed.starts_with(p) && trimmed.len() >= p.len() + 12)
+        {
+            return Some("API key or token prefix");
+        }
+    }
+
+    let lower = text.to_ascii_lowercase();
+    for part in lower.split("bearer ") {
+        if part.len() == lower.len() {
+            continue;
+        }
+        let token = part.split_whitespace().next().unwrap_or("");
+        let has_token_shape = token
+            .chars()
+            .any(|c| c.is_ascii_digit() || matches!(c, '_' | '-' | '.'))
+            || token.len() >= 24;
+        if token.len() >= 12
+            && has_token_shape
+            && !token.contains("redacted")
+            && !token.starts_with('<')
+            && !token.starts_with('[')
+        {
+            return Some("bearer token");
+        }
+    }
+
+    None
+}
+
+fn ensure_no_secret(text: &str) -> Result<()> {
+    if let Some(kind) = contains_secret(text) {
+        return Err(Error::Msg(format!(
+            "refusing to persist potential {kind} in Helix memory"
+        )));
+    }
+    Ok(())
+}
+
+/// Enforce the <40-line Helix ledger contract by keeping header + last 8 milestones.
+pub fn prune_recover(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.len() <= MAX_RECOVER_LINES {
+        let mut out = lines.join("\n");
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        return out;
+    }
+
+    let marker = "## Verified Milestones";
+    let Some(idx) = lines.iter().position(|l| l.trim() == marker) else {
+        let mut out = lines
+            .iter()
+            .take(MAX_RECOVER_LINES)
+            .copied()
+            .collect::<Vec<_>>()
+            .join("\n");
+        out.push('\n');
+        return out;
+    };
+
+    let header: Vec<&str> = lines[..=idx].to_vec();
+    let mut milestones: Vec<&str> = lines[idx + 1..]
+        .iter()
+        .copied()
+        .filter(|l| !l.trim().is_empty())
+        .collect();
+
+    if milestones.len() > MAX_KEPT_MILESTONES {
+        milestones = milestones.split_off(milestones.len() - MAX_KEPT_MILESTONES);
+    }
+
+    while header.len() + milestones.len() > MAX_RECOVER_LINES && milestones.len() > 1 {
+        milestones.remove(0);
+    }
+
+    let mut combined = header;
+    combined.extend(milestones);
+    let mut out = combined.join("\n");
+    out.push('\n');
+    out
+}
+
 pub fn now_stamp() -> String {
     Local::now().format("%Y-%m-%d %H:%M").to_string()
 }
@@ -172,15 +318,18 @@ pub fn read_bars(root: &Path) -> Result<Bars> {
 }
 
 pub fn append_milestone(root: &Path, milestone: &str) -> Result<()> {
+    ensure_no_secret(milestone)?;
     let paths = init_project(root)?;
     let mut text = fs::read_to_string(paths.recover())?;
     let stamp = today();
-    let line = format!("- [{stamp}] {milestone}\n");
+    let clean = milestone.split_whitespace().collect::<Vec<_>>().join(" ");
+    let line = format!("- [{stamp}] {clean}\n");
     if !text.contains("## Verified Milestones") {
         text.push_str("\n## Verified Milestones\n");
     }
     text.push_str(&line);
-    fs::write(paths.recover(), text)?;
+    let pruned = prune_recover(&text);
+    fs::write(paths.recover(), pruned)?;
     Ok(())
 }
 
@@ -207,8 +356,21 @@ pub fn read_recover(root: &Path) -> Result<String> {
 }
 
 pub fn write_recover(root: &Path, prompt: &RecoverPrompt) -> Result<PathBuf> {
+    let rendered = prompt.render();
+    ensure_no_secret(&rendered)?;
     let paths = init_project(root)?;
-    fs::write(paths.recover(), prompt.render())?;
+    let existing = fs::read_to_string(paths.recover()).unwrap_or_default();
+    let mut combined = rendered;
+    if let Some(pos) = existing.find("## Verified Milestones") {
+        let suffix = existing[pos..].trim();
+        if !suffix.is_empty() {
+            combined.push('\n');
+            combined.push_str(suffix);
+            combined.push('\n');
+        }
+    }
+    let pruned = prune_recover(&combined);
+    fs::write(paths.recover(), pruned)?;
     Ok(paths.recover())
 }
 
@@ -261,11 +423,13 @@ pub fn upsert_index(
 }
 
 pub fn save_global_recover(skill: &SkillPaths, prompt: &RecoverPrompt) -> Result<PathBuf> {
+    let rendered = prompt.render();
+    ensure_no_secret(&rendered)?;
     let dest = skill.project_prompt(&prompt.slug);
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent)?;
     }
-    fs::write(&dest, prompt.render())?;
+    fs::write(&dest, rendered)?;
     upsert_index(
         skill,
         &prompt.slug,
@@ -274,6 +438,77 @@ pub fn save_global_recover(skill: &SkillPaths, prompt: &RecoverPrompt) -> Result
         &prompt.updated,
     )?;
     Ok(dest)
+}
+
+pub fn doctor(root: &Path, skill: Option<&SkillPaths>) -> DoctorReport {
+    let mut checks = Vec::new();
+    let paths = ProjectPaths::new(root);
+
+    if paths.recover().exists() {
+        match fs::read_to_string(paths.recover()) {
+            Ok(text) => {
+                let count = text.lines().count();
+                let line_ok = count <= MAX_RECOVER_LINES;
+                let secret_found = contains_secret(&text);
+                let ok = line_ok && secret_found.is_none();
+                let detail = match (line_ok, secret_found) {
+                    (_, Some(kind)) => format!("contains potential {kind}"),
+                    (false, None) => format!("{count} lines exceeds <40-line cap"),
+                    (true, None) => format!("{count} lines (<40 cap), zero secrets"),
+                };
+                checks.push(DoctorCheck {
+                    name: "recover.md".into(),
+                    ok,
+                    detail,
+                });
+            }
+            Err(err) => checks.push(DoctorCheck {
+                name: "recover.md".into(),
+                ok: false,
+                detail: format!("unreadable ({err})"),
+            }),
+        }
+    } else {
+        checks.push(DoctorCheck {
+            name: "recover.md".into(),
+            ok: false,
+            detail: "missing .skidora/recover.md (run `skidora init`)".into(),
+        });
+    }
+
+    let has_boot = ["AGENTS.md", "CLAUDE.md"].iter().any(|name| {
+        fs::read_to_string(root.join(name))
+            .map(|c| c.contains("Skidora"))
+            .unwrap_or(false)
+    });
+    checks.push(DoctorCheck {
+        name: "project-kit".into(),
+        ok: has_boot,
+        detail: if has_boot {
+            "AGENTS.md or CLAUDE.md contains Skidora boot contract".into()
+        } else {
+            "missing Skidora block in AGENTS.md/CLAUDE.md (run scripts/install-project.sh)".into()
+        },
+    });
+
+    if let Some(parent) = skill.and_then(|sk| sk.root.parent()).filter(|p| p.is_dir()) {
+        let zombies: Vec<&str> = ZOMBIE_SKILLS
+            .iter()
+            .copied()
+            .filter(|z| parent.join(z).exists())
+            .collect();
+        checks.push(DoctorCheck {
+            name: "skill-hygiene".into(),
+            ok: zombies.is_empty(),
+            detail: if zombies.is_empty() {
+                format!("clean ({})", parent.display())
+            } else {
+                format!("legacy v1/v2 skills found: {}", zombies.join(", "))
+            },
+        });
+    }
+
+    DoctorReport { checks }
 }
 
 #[cfg(test)]
@@ -311,6 +546,8 @@ mod tests {
     #[test]
     fn recover_round_trip() {
         let dir = tempdir().unwrap();
+        init_project(dir.path()).unwrap();
+        append_milestone(dir.path(), "Verified initial setup").unwrap();
         let prompt = RecoverPrompt {
             slug: "demo".into(),
             path: dir.path().display().to_string(),
@@ -327,6 +564,60 @@ mod tests {
         let text = read_recover(dir.path()).unwrap();
         assert!(text.contains("Slug: demo"));
         assert!(text.contains("ship memory cli"));
+        assert!(text.contains("Verified initial setup"));
+    }
+
+    #[test]
+    fn append_prunes_to_stay_under_40_lines() {
+        let dir = tempdir().unwrap();
+        init_project(dir.path()).unwrap();
+        for i in 1..=25 {
+            append_milestone(dir.path(), &format!("Milestone #{i}")).unwrap();
+        }
+        let text = read_recover(dir.path()).unwrap();
+        assert!(text.lines().count() < 40);
+        assert!(text.contains("Milestone #25"));
+        assert!(!text.contains("Milestone #1\n"));
+    }
+
+    #[test]
+    fn rejects_secrets_in_memory() {
+        let dir = tempdir().unwrap();
+        init_project(dir.path()).unwrap();
+        let err = append_milestone(dir.path(), "Used ghp_1234567890abcdef123456").unwrap_err();
+        assert!(err.to_string().contains("API key or token prefix"));
+        let bearer_err =
+            append_milestone(dir.path(), "Authorization: Bearer super_secret_token_1234")
+                .unwrap_err();
+        assert!(bearer_err.to_string().contains("bearer token"));
+        append_milestone(
+            dir.path(),
+            "Enabled Bearer authentication and redacted header",
+        )
+        .unwrap();
+        append_milestone(dir.path(), "Authorization: Bearer [REDACTED]").unwrap();
+    }
+
+    #[test]
+    fn doctor_checks_recover_boot_and_zombies() {
+        let dir = tempdir().unwrap();
+        let skills_root = tempdir().unwrap();
+        let skill_dir = skills_root.path().join("skidora");
+        fs::create_dir_all(&skill_dir).unwrap();
+        let skill = SkillPaths::new(&skill_dir);
+
+        let initial = doctor(dir.path(), Some(&skill));
+        assert!(!initial.all_ok());
+
+        init_project(dir.path()).unwrap();
+        fs::write(dir.path().join("AGENTS.md"), "# Skidora\n").unwrap();
+        let healthy = doctor(dir.path(), Some(&skill));
+        assert!(healthy.all_ok());
+
+        fs::create_dir_all(skills_root.path().join("skidora-planning")).unwrap();
+        let zombie = doctor(dir.path(), Some(&skill));
+        assert!(!zombie.all_ok());
+        assert!(zombie.render().contains("skidora-planning"));
     }
 
     #[test]

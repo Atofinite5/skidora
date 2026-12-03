@@ -152,11 +152,21 @@ function M.append(opts)
   vim.notify("Skidora: milestone appended to recover.md", vim.log.levels.INFO)
 end
 
+function M.doctor()
+  local res = run({ "doctor" })
+  if res.stdout and vim.trim(res.stdout) ~= "" then
+    show(res.stdout, "Skidora Doctor")
+  else
+    notify_err(res)
+  end
+end
+
 function M.setup()
   vim.api.nvim_create_user_command("SkidoraInit", M.init, {})
   vim.api.nvim_create_user_command("SkidoraStatus", M.status, {})
   vim.api.nvim_create_user_command("SkidoraRecover", M.recover, {})
   vim.api.nvim_create_user_command("SkidoraAppend", M.append, { nargs = "*" })
+  vim.api.nvim_create_user_command("SkidoraDoctor", M.doctor, {})
 
   vim.api.nvim_create_autocmd({ "VimEnter", "DirChanged" }, {
     group = vim.api.nvim_create_augroup("SkidoraBars", { clear = true }),

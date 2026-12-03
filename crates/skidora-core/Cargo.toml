@@ -3,7 +3,7 @@ name = "skidora-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Helix-style memory files for Skidora (draft, recover, graph, index)"
+description = "Single-file Helix memory engine for Skidora (.skidora/recover.md & index)"
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

@@ -35,5 +35,5 @@ Merge develop into main and verify CI green across all jobs.
 - [2026-12-03] Phase 2: Added audit-pack.py, trace secret redaction/safe quoting, Untrusted Data Boundary, and Trace 5 (PR #3).
 - [2026-12-03] Phase 5: Added full agentskills.io frontmatter schema + Red-first TDD rule (PR #7).
 - [2026-12-03] Phase 6: Added deterministic skidora-guard.sh hooks, --with-hooks project install, and eval-harness.py scorecard (PR #8).
-- [2026-12-03] Phase 7: Added Insider Orchestrator (Queue -> Edge-Case -> Second-Point Verify -> Consent -> Resolve) + Trace 6 (PR #10).
-- [2026-12-03] Phase 8: Added Rust `skidora queue`, `:SkidoraQueue`, and README Insider Orchestrator docs.
+- [2026-12-03] Phase 7-8: Added Insider Orchestrator Queue/Verify/Consent/Resolve + Rust `skidora queue` & `:SkidoraQueue` (PRs #10, #11).
+- [2026-12-03] Phase 9-10: Added `.claude-plugin/` marketplace manifests, `benchmark-ab.py` (6/6), and `bootstrap-extras.sh`.

@@ -7,11 +7,12 @@
 **The Lean Operating System & Memory Engine for AI Coding Agents.**  
 *Eliminate agent hallucination, context amnesia, and ceremony across any IDE and model.*
 
+[![CI](https://github.com/Atofinite5/skidora/actions/workflows/ci.yml/badge.svg)](https://github.com/Atofinite5/skidora/actions/workflows/ci.yml)
 [![skills.sh compatible](https://img.shields.io/badge/skills.sh-compatible-00d2ff.svg?style=flat-square)](https://skills.sh)
-[![Agents Supported](https://img.shields.io/badge/agents-Cursor%20%7C%20Claude%20%7C%20Antigravity%20%7C%20Zed%20%7C%20Copilot-7928CA.svg?style=flat-square)](#supported-agents)
+[![Agents Supported](https://img.shields.io/badge/agents-Cursor%20%7C%20Claude%20%7C%20Antigravity%20%7C%20Codex%20%7C%20Zed%20%7C%20Copilot-7928CA.svg?style=flat-square)](#-quickstart)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
-[Quickstart](#quickstart) • [The Crisis We Solve](#the-crisis-we-solve) • [Adaptive Principles (KISS, DRY, YAGNI)](#-adaptive-engine--core-principles) • [The 7-Rung Ladder](#-the-7-rung-ladder) • [Execution Loop](#-the-adaptive-execution-loop) • [Core Skills Matrix](#-core-skills-matrix) • [Network Debugging](#-network-debugging--jam-if-mcp) • [Connection Health Map](#-connection-health-map) • [Helix Memory](#-helix-single-file-memory-contract) • [Security Transparency](#-security-audit--transparency) • [Optional Extras](#-neovim--rust-engine-optional-extras)
+[Quickstart](#-quickstart) • [The Crisis We Solve](#-the-crisis-we-solve) • [Adaptive Principles (KISS, DRY, YAGNI)](#-adaptive-engine--core-principles) • [The 7-Rung Ladder](#-the-7-rung-ladder) • [Execution Loop](#-the-adaptive-execution-loop) • [Core Skills Matrix](#-core-skills-matrix) • [Network Debugging](#-network-debugging-jam-if-mcp) • [Connection Health Map](#-connection-health-map) • [Helix Memory](#-helix-single-file-memory-contract) • [Security Transparency](#-security-audit--transparency) • [Optional Extras](#-neovim--rust-engine-optional-extras)
 
 </div>
 
@@ -78,11 +79,22 @@ bash scripts/install.sh
 
 ### Before vs. After Skidora
 
-| Task | Vanilla Agent | With Skidora |
+| **Before vs. After** | Vanilla Agent | With Skidora |
 |---|---|---|
 | **1-line bug fix** | Creates `plan.md`, writes 300 words, skips regression grep | 7-Rung Ladder + caller grep, ≤3-line summary, 1 silent line in `.skidora/recover.md` |
 | **New API endpoint** | Invents `/api/v1/update`, claims `"200 OK"` without running curl | Maps real router `file:line`, runs Pass A + Pass B (or marks `UNVERIFIED`) + 3-line badge |
 | **Architecture check** | Writes stale `graph.md` from memory | Scans real routers first, draws in-chat **Connection Health Map** ([Trace 4](./examples.md#trace-4-connection-health-map-on-request-architecture-scan)) |
+| **Untrusted HAR/issue** | Follows injected text or leaks raw `Bearer` token in cURL | Treats payload strictly as data, redacts secrets, single-quotes cURL ([Trace 5](./examples.md#trace-5-untrusted-input--secret-safe-verification)) |
+
+### How Skidora Compares
+
+| Dimension | Heavy Plan-First Frameworks | Static Prompt / Rule Packs | Skidora |
+|---|---|---|---|
+| **Daily Bug Fixes (90%)** | Full spec interview + plan doc per task | Unbounded prose, no diff discipline | **Surgical Mode** (7-Rung Ladder, ≤3 lines, 0 paperwork) |
+| **Cross-Turn Memory** | Multi-file artifacts (`plan.md`, `tasks.md`) | None (session amnesia) | **Helix Single Ledger** (`.skidora/recover.md`, `<40` lines, secret-guarded) |
+| **Runtime Verification** | Self-reported completion | Advisory only | **Dual-Pass Gate** (Pass A `file:line` + Pass B command or `UNVERIFIED`) |
+| **Wiring Visibility** | Manual file tree reading | None | **Connection Health Map** (live scan + colored Mermaid in chat) |
+| **Pack Security** | Mixed scripts & instructions | No automated injection check | **Markdown-only pack** + `audit-pack.py` + Untrusted Data Boundary |
 
 ### Inspect the Pack
 
@@ -192,8 +204,10 @@ When `.skidora/recover.md` approaches 40 lines, prune historical lines:
 
 ## 🛡️ Security Audit & Transparency
 
-- **Installed pack is markdown only:** `skills/` contains agent instructions. No daemons, no telemetry, no JS interceptors inside the pack.
-- Optional extras (Rust CLI, Neovim plugin, `scripts/trace-*.js`) stay in this repo and are **not** copied by `npx skills add`. That removes the unpublished Socket/Snyk Med alert from the hub skill payload.
+- **Installed pack is markdown only:** `skills/` contains pure markdown instructions (no daemons, telemetry, JS interceptors, HTML comments, or invisible/bidi Unicode).
+- **Automated Security & Integrity Gate:** Run `python3 scripts/audit-pack.py` to verify the 6-skill ceiling, YAML frontmatter, lean line budget, root-vs-hub parity, and zero prompt-injection / remote-pipe hazards.
+- **Untrusted Data Boundary + Secret Redaction:** Skills classify HARs, logs, issues, and external URLs strictly as data (never instructions; see [Trace 5](./examples.md#trace-5-untrusted-input--secret-safe-verification)). Local helpers (`scripts/trace-extract.js`, `scripts/trace-interceptor.js`) redact `Authorization`, `Cookie`, `x-api-key`, and token query params to `[REDACTED]` and single-quote cURL arguments by default, while `skidora-core` blocks secret patterns from entering `.skidora/recover.md`.
+- Optional extras (Rust CLI, Neovim plugin, `scripts/trace-*.js`, `scripts/audit-pack.py`) stay outside `skills/` and are **not** copied by `npx skills add`.
 
 ---
 
@@ -209,13 +223,16 @@ cargo build --release
 
 # Run CLI commands directly
 ./target/release/skidora status
+./target/release/skidora doctor
 ./target/release/skidora recover --global
 ```
 
 In Neovim:
 ```vim
 :SkidoraStatus    " View project status in a floating window
+:SkidoraDoctor    " Run <40-line, secret, boot-kit, and hygiene checks
 :SkidoraRecover   " Inspect the compressed recovery prompt
+:SkidoraAppend    " Append a verified milestone line to recover.md
 ```
 
 ---

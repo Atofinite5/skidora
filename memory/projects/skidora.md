@@ -1,43 +1,36 @@
 # Recover prompt
 
 Slug: skidora
-Path: /Users/bhargavkalambhe/Desktop/skidora
-Updated: 2026-09-21
+Path: .
+Updated: 2026-12-03
 
 ## Goal
-Adaptive OS for AI coding agents: 7-Rung Ladder, strict single-file memory (.skidora/recover.md), zero-slop dual-pass proof of work.
+Top-tier lean OS & Helix memory engine for AI coding agents: 6 markdown skills, zero-injection audit gate, Dual-Pass Proof-of-Work, and Connection Health Map.
 
 ## Decisions
-- Master orchestrator with two clean modes: Surgical (90%) and Blueprint (10%)
-- Single ledger: .skidora/recover.md (<40 lines); no draft.md, plan.md, or graph.md
-- Dual-pass proof of work: Pass A static router/handler path:line + Pass B runtime command (UNVERIFIED fallback)
-- Default `*` is 4 core (skidora, when-not, helix, verify) + backend; erlang only if mix.exs / rebar.config
-- Canonical proof-of-work.md lives in the hub skill; verify points at it
-- Jam-if-MCP: use jam_* when present; else pasted HAR/curl
-- SOLID stays out of when-not YAML; ISP = callers must not depend on unused methods
-- Skill pack is markdown only; JS interceptors stay out of skills/
+- Master orchestrator with Surgical (90%) and Blueprint (10%) modes + shared-caller blast-radius check
+- Single ledger: `.skidora/recover.md` (<40 lines, auto-pruned to last 8 milestones, secret-guarded)
+- Pack security: pure markdown `skills/`, `scripts/audit-pack.py`, Untrusted Data Boundary, and redacted/shell-safe `trace-*.js`
+- Dual-pass verification: Pass A `file:line` + Pass B command (or `UNVERIFIED`), independent subagent verification
+- Default `*` is 4 core + backend; erlang only on `mix.exs` / `rebar.config`; symlinks cover Cursor/Claude/Codex/Antigravity
 
 ## Key files
-- skills/skidora/SKILL.md — Master orchestrator
-- skills/skidora-when-not/SKILL.md — 7-Rung Ladder, KISS, DRY
-- skills/skidora-helix/SKILL.md — Single-file recover.md contract
-- skills/skidora-verify/SKILL.md — Dual-pass verification
-- skills/skidora-backend/SKILL.md — NLP to physical router mapping
+- skills/skidora/SKILL.md — Master orchestrator & subagent/untrusted-data guards
+- skills/skidora-when-not/SKILL.md — 7-Rung Ladder, KISS, DRY, blast-radius grep
+- skills/skidora-helix/SKILL.md — Single-file recover.md contract (<40 lines)
+- skills/skidora-verify/SKILL.md — Dual-pass verification & anti-mock discipline
+- skills/skidora-backend/SKILL.md — NLP-to-router mapping & Connection Health Map
 - skills/skidora-erlang-elixir/SKILL.md — Optional BEAM/OTP module
-- scripts/install.sh — prune leftovers, fail on plan.md skills, Cursor symlinks
+- scripts/audit-pack.py & scripts/install.sh — Pack security gate & cross-IDE symlinker
+- crates/skidora-core/src/lib.rs & .github/workflows/ci.yml — Pruning, secret guard, `skidora doctor`, and CI
 
 ## Live endpoints
-- none (skill + optional CLI, not an HTTP app)
-
-## NLP map
-- "recover / state" -> skidora recover
-- "surgical / fix / typo" -> skidora-when-not
-- "route / api / endpoint" -> skidora-backend
-- "verify / test / trace" -> skidora-verify
-- "phoenix / elixir / erlang / otp" -> skidora-erlang-elixir (BEAM only)
+- none (skill pack + optional Rust CLI, not an HTTP app)
 
 ## Next
-Ship install.sh so Cursor has real symlinks and hub files exist in the installed folder.
+Merge develop into main and verify CI green across all jobs.
 
-## Open risks
-- skills.sh hub may still list historical v1/v2 skill names until cache expires; installer prunes them locally.
+## Verified Milestones
+- [2026-12-03] Phase 1: Synced Connection Health template, added Antigravity symlinks, caller grep gate, Trace 4, and README showcase (PR #1).
+- [2026-12-03] Phase 2: Added audit-pack.py, trace secret redaction/safe quoting, Untrusted Data Boundary, and Trace 5 (PR #3).
+- [2026-12-03] Phase 3: Enforced <40-line pruning & secret guard in skidora-core, added `skidora doctor`, `:SkidoraDoctor`, and GitHub Actions CI (PR #4).

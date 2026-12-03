@@ -133,6 +133,21 @@ def check_skills(root: Path) -> list[str]:
     return errors
 
 
+def extract_gfm_headings(text: str) -> set[str]:
+    """Extract GitHub-style heading anchors outside fenced code blocks."""
+    anchors: set[str] = set()
+    in_fence = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if not in_fence and line.startswith("#"):
+            raw = line.lstrip("#").strip().lower()
+            anchors.add(re.sub(r"[^a-z0-9 -]", "", raw).replace(" ", "-"))
+    return anchors
+
+
 def check_support_docs(root: Path) -> list[str]:
     """Check project-kit, templates, evals, references, examples, parity pairs, and README links."""
     errors: list[str] = []
@@ -159,6 +174,11 @@ def check_support_docs(root: Path) -> list[str]:
     readme = root / "README.md"
     if readme.exists():
         text = readme.read_text(encoding="utf-8")
+        readme_headings = extract_gfm_headings(text)
+        for match in re.finditer(r"\[[^\]]+\]\(#([^)]+)\)", text):
+            anchor = match.group(1)
+            if anchor not in readme_headings:
+                errors.append(f"README.md: missing internal anchor #{anchor}")
         for match in re.finditer(r"\[[^\]]+\]\((\./[^)#]+)(?:#([^)]+))?\)", text):
             rel_target, anchor = match.group(1), match.group(2)
             target = (root / rel_target).resolve()
@@ -166,12 +186,7 @@ def check_support_docs(root: Path) -> list[str]:
                 errors.append(f"README.md: broken link {rel_target}")
                 continue
             if anchor and target.is_file():
-                headings = [
-                    re.sub(r"[^a-z0-9 -]", "", ln.lstrip("# ").lower()).replace(" ", "-")
-                    for ln in target.read_text(encoding="utf-8").splitlines()
-                    if ln.startswith("#")
-                ]
-                if anchor not in headings:
+                if anchor not in extract_gfm_headings(target.read_text(encoding="utf-8")):
                     errors.append(f"README.md: missing anchor #{anchor} in {rel_target}")
     return errors
 

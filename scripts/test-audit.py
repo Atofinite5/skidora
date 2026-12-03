@@ -71,6 +71,14 @@ class AuditPackTests(unittest.TestCase):
             self.assertTrue(any("compatibility" in e for e in errors))
             self.assertTrue(any("metadata" in e for e in errors))
 
+    def test_validates_claude_plugin_manifests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._copy_repo(Path(tmp))
+            plugin_file = repo / ".claude-plugin" / "plugin.json"
+            plugin_file.write_text('{"name": "wrong"}', encoding="utf-8")
+            errors = audit_pack.audit_repo(repo)
+            self.assertTrue(any(".claude-plugin/plugin.json" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "skidora-marketplace",
+  "owner": {
+    "name": "Atofinite5"
+  },
+  "description": "Skidora — Lean Operating System, Helix Memory & Insider Verification Engine for AI Coding Agents.",
+  "version": "3.3.0",
+  "plugins": [
+    {
+      "name": "skidora",
+      "description": "6 pure-markdown skills: Surgical/Blueprint routing, 7-Rung Ladder, <40-line Helix memory, Dual-Pass Proof-of-Work, Connection Health Map, and Insider Queue/Consent Orchestrator.",
+      "author": {
+        "name": "Atofinite5"
+      },
+      "source": "./",
+      "category": "developer-tools",
+      "homepage": "https://github.com/Atofinite5/skidora"
+    }
+  ]
+}

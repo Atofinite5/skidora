@@ -620,9 +620,11 @@ pub fn orchestrate_queue(root: &Path, task: &str, approve_all: bool) -> QueueRep
             .iter()
             .any(|k| lower.contains(k));
     let backend_needed = has_router
-        || ["route", "api", "endpoint", "cors", "mermaid", "wire", "backend"]
-            .iter()
-            .any(|k| lower.contains(k));
+        || [
+            "route", "api", "endpoint", "cors", "mermaid", "wire", "backend",
+        ]
+        .iter()
+        .any(|k| lower.contains(k));
 
     let dispatched = vec![
         SkillRoute {
@@ -789,7 +791,12 @@ pub fn orchestrate_queue(root: &Path, task: &str, approve_all: bool) -> QueueRep
     let resolve_queue = if approve_all {
         confirmed
             .iter()
-            .map(|c| format!("- [{}] (via `{}`) `{}` -> {}", c.id, c.skill, c.target, c.action))
+            .map(|c| {
+                format!(
+                    "- [{}] (via `{}`) `{}` -> {}",
+                    c.id, c.skill, c.target, c.action
+                )
+            })
             .collect()
     } else {
         Vec::new()

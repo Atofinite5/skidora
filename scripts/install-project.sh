@@ -30,9 +30,43 @@ else
   echo "CLAUDE.md already mentions Skidora"
 fi
 
-if command -v skidora >/dev/null 2>&1; then
-  skidora init --path "$TARGET"
-  echo "Helix files ready at $TARGET/.skidora"
-else
-  echo "skidora CLI not on PATH; agent will create .skidora/ on first full task"
+mkdir -p "$TARGET/.skidora/tools"
+if [[ ! -f "$TARGET/.skidora/recover.md" ]]; then
+  slug="$(basename "$TARGET" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//;s/-$//')"
+  slug="${slug:-project}"
+  stamp="$(date +%Y-%m-%d)"
+  cat > "$TARGET/.skidora/recover.md" <<EOF
+# Recover prompt
+
+Slug: ${slug}
+Path: ${TARGET}
+Updated: ${stamp}
+
+## Goal
+—
+
+## Decisions
+- none yet
+
+## Key files
+- none
+
+## Live endpoints
+- none
+
+## NLP map
+- none
+
+## Next
+load Helix and intake
+
+## Open risks
+- none
+
+## Verified Milestones
+- [${stamp}] Initialized Skidora single-file recover memory.
+EOF
+  echo "Initialized $TARGET/.skidora/recover.md"
+elif command -v skidora >/dev/null 2>&1; then
+  skidora doctor --path "$TARGET" || true
 fi

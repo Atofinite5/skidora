@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  pack-and-scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit skill pack security, parity, and frontmatter
+        run: python3 scripts/audit-pack.py
+
+      - name: Run pack auditor unit tests
+        run: python3 -m unittest -v scripts/test-audit.py
+
+      - name: Syntax-check and unit-test JS trace scripts
+        run: |
+          node --check scripts/trace-extract.js
+          node --check scripts/trace-interceptor.js
+          node --test scripts/test-scripts.mjs
+
+      - name: Syntax-check and sandbox-test installer scripts
+        run: |
+          bash -n scripts/install.sh
+          bash -n scripts/install-project.sh
+
+          TMP_HOME="$(mktemp -d)"
+          TMP_BIN="$(mktemp -d)"
+          TMP_PROJ="$(mktemp -d)"
+          trap 'rm -rf "$TMP_HOME" "$TMP_BIN" "$TMP_PROJ"' EXIT
+
+          printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP_BIN/npx"
+          chmod +x "$TMP_BIN/npx"
+
+          mkdir -p "$TMP_HOME/.cursor/skills/skidora-planning" \
+                   "$TMP_HOME/.claude" \
+                   "$TMP_HOME/.codex" \
+                   "$TMP_HOME/.gemini/antigravity"
+
+          HOME="$TMP_HOME" PATH="$TMP_BIN:$PATH" bash scripts/install.sh
+          test ! -e "$TMP_HOME/.cursor/skills/skidora-planning"
+          test -L "$TMP_HOME/.cursor/skills/skidora"
+          test -L "$TMP_HOME/.claude/skills/skidora"
+          test -L "$TMP_HOME/.codex/skills/skidora"
+          test -L "$TMP_HOME/.gemini/antigravity/skills/skidora"
+
+          bash scripts/install-project.sh "$TMP_PROJ"
+          test -f "$TMP_PROJ/AGENTS.md"
+          test -f "$TMP_PROJ/CLAUDE.md"
+          test -f "$TMP_PROJ/.skidora/recover.md"
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace

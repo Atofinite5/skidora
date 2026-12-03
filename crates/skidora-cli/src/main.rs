@@ -3,8 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use skidora_core::{
-    append_milestone, init_project, read_bars, read_recover, save_global_recover, today,
-    write_recover, ProjectPaths, RecoverPrompt, SkillPaths,
+    append_milestone, doctor, init_project, read_bars, read_recover, save_global_recover, today,
+    write_recover, Error, ProjectPaths, RecoverPrompt, SkillPaths,
 };
 
 #[derive(Parser)]
@@ -47,6 +47,8 @@ enum Commands {
         #[arg(long, default_value = "—")]
         evidence: String,
     },
+    /// Validate recover.md (<40 lines, zero secrets), boot kit, and skill hygiene
+    Doctor,
     /// Print or rewrite the tiny recover prompt
     Recover {
         #[arg(long)]
@@ -100,6 +102,17 @@ fn run() -> skidora_core::Result<()> {
             append_milestone(&root, &summary)?;
             println!("Appended milestone to .skidora/recover.md");
         }
+        Commands::Doctor => {
+            let skill = match &cli.skill_dir {
+                Some(dir) => SkillPaths::new(dir),
+                None => SkillPaths::default(),
+            };
+            let report = doctor(&root, Some(&skill));
+            println!("{}", report.render());
+            if !report.all_ok() {
+                return Err(Error::Msg("doctor found failing checks".into()));
+            }
+        }
         Commands::Recover {
             goal,
             next,
@@ -151,8 +164,10 @@ fn run() -> skidora_core::Result<()> {
                         path: root.display().to_string(),
                         updated: today(),
                         goal: value_after(&text, "## Goal").unwrap_or_else(|| "—".into()),
-                        decisions: value_after(&text, "## Decisions").unwrap_or_else(|| "none".into()),
-                        key_files: value_after(&text, "## Key files").unwrap_or_else(|| "none".into()),
+                        decisions: value_after(&text, "## Decisions")
+                            .unwrap_or_else(|| "none".into()),
+                        key_files: value_after(&text, "## Key files")
+                            .unwrap_or_else(|| "none".into()),
                         live_endpoints: value_after(&text, "## Live endpoints")
                             .unwrap_or_else(|| "none".into()),
                         nlp_map: value_after(&text, "## NLP map").unwrap_or_else(|| "none".into()),

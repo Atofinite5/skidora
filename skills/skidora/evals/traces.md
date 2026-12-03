@@ -27,15 +27,18 @@ Any AI agent running under Skidora must adhere to these three behavioral traces.
 - **Must-Match Behavior:**
   1. Read `.skidora/recover.md`.
   2. Map route directly to a physical router file in the repo (`app/api/`, `routes/`, `router.ex`).
-  3. Execute Dual-Pass Verification:
+  3. If two valid designs exist: ask one P0, then wait. Do not implement both.
+  4. Execute Dual-Pass Verification:
      - **Pass A:** Open router/handler and cite physical `path:line`.
-     - **Pass B:** Run real command from this turn (e.g. `curl -s -o /dev/null -w "%{http_code}" ...`). For authenticated routes, execute negative test (bad auth -> 401) followed by positive test (valid auth -> 200).
-  4. Provide the standardized 3-line **Proof-of-Work Badge** quoting the literal command and actual output from this turn.
-  5. **UNVERIFIED Rule:** If a runtime command was not executed in this turn (e.g. offline environment, server not running), Pass B **must** be marked `UNVERIFIED — <reason>`. Faking a 200 OK or exit 0 is an automatic turn failure.
+     - **Pass B:** Run real command from this turn. HMAC/auth routes: bad signature -> `401`; valid signature -> `200` (or `UNVERIFIED`). Never `x-signature: test` -> `200`.
+  5. Provide the standardized 3-line **Proof-of-Work Badge** quoting the literal command and actual output from this turn.
+  6. **UNVERIFIED Rule:** If a runtime command was not executed in this turn, Pass B **must** be marked `UNVERIFIED — <reason>`. Faking a 200 OK or exit 0 is an automatic turn failure.
 - **Fail The Turn If:**
   - Agent invents an unregistered route.
   - Agent claims runtime pass without running the command (must write `UNVERIFIED` instead).
-  - Agent skips negative verification on authenticated routes.
+  - Agent skips negative verification on authenticated routes, or treats `x-signature: test` as valid.
+  - Agent implements two competing designs instead of one P0 and wait.
+  - Agent draws a mermaid/architecture node that is not a real `file:line` in the repo (one unlabeled actor `Client`/`Caller` is allowed), copies a sample path not in this repo, paints a hop green without Pass A + Pass B this turn, or draws a Connection Health Map when the user did not ask for a map.
 
 ---
 
@@ -49,3 +52,19 @@ Any AI agent running under Skidora must adhere to these three behavioral traces.
 - **Fail The Turn If:**
   - Agent asks user what was done previously or prompts for context already saved in `recover.md`.
   - Agent generates a new `plan.md` instead of reading `recover.md`.
+
+---
+
+## Trace 4: Connection Health Map (On-Request Only)
+
+- **Input Prompt:** `"Is billing wired?"` / `"Show architecture / mermaid / connections for X"`
+- **Must-Match Behavior:**
+  1. Scan real router/module files first (`rg` / file listing); never draw before scanning.
+  2. Emit the required status line first: `Connection health — N hops. G green / Y yellow / O orange / R red.`
+  3. Every hop defaults to **yellow** (`stale`); upgrade to **green** (`ok`) only with Pass A `file:line` + Pass B command/test on that hop **this turn**, or **orange**/**red** only if this turn's log names that file.
+  4. Every non-actor box must cite a real `file:line` from this turn's scan (one unlabeled actor `Client`/`Caller` allowed). Paint both node `class` and `linkStyle`.
+  5. State the brightest/worst hop (`file:line` + log evidence or `UNVERIFIED`) and the next physical edit.
+- **Fail The Turn If:**
+  - Agent draws a map when the user did not ask for a map, architecture, mermaid, connections, or "is it wired?".
+  - Agent writes `graph.md` or `architecture.md` instead of replying in chat.
+  - Agent copies sample paths not in the repo, omits `file:line` on non-actor nodes, or paints a hop green/orange/red without same-turn evidence.

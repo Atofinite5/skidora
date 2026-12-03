@@ -9,7 +9,7 @@ Three concrete traces demonstrate Skidora execution in practice.
 **User Prompt:** `fix the date parsing error in auth/token.ts`
 
 **Agent Execution:**
-1. **Ladder Check:** Steps down the 7-Rung Ladder -> Rung 3 (Standard Library: `Date.parse` or native `Intl`).
+1. **Ladder Check:** Steps down 7-Rung Ladder -> Rung 3 (Standard Library: `Date.parse` or native `Intl`).
 2. **Execution:** Surgical 4-line diff in `auth/token.ts`.
 3. **Paperwork:** Zero markdown files created. No `draft.md`, no `plan.md`.
 4. **Memory:** Appends one line to `.skidora/recover.md`:
@@ -34,10 +34,11 @@ Three concrete traces demonstrate Skidora execution in practice.
    - Unauthorized requests without valid signature return `401 Unauthorized`.
    - Authorized requests with valid signature return `200 OK`.
 4. **Dual-Pass Verification:**
-   - **Pass A (Static):** Static: open the router/handler and cite `app/api/billing/webhook/route.ts:18` (registered in Next.js/Express router with schema validation).
+   - **Pass A (Static):** open the router/handler and cite `app/api/billing/webhook/route.ts:18` (registered with schema validation).
    - **Pass B (Runtime - Negative & Positive Proof):**
-     - Negative test (bad signature): `curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:3000/api/v1/billing/webhook -H "x-signature: invalid" -d "{}"` -> `401 Unauthorized` (Proof of signature enforcement).
-     - Positive test (valid test HMAC): `curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:3000/api/v1/billing/webhook -H "x-signature: <computed_hmac>"` -d '{"event":"charge.succeeded"}' -> `200 OK` (where `<computed_hmac>` is an example placeholder for the generated signature test secret).
+     - Negative test (bad signature): `curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:3000/api/v1/billing/webhook -H "x-signature: invalid" -d "{}"` -> `401 Unauthorized`.
+     - Positive test (valid HMAC): `curl ... -H "x-signature: <computed_hmac>"` -> `200 OK`, or Pass B `UNVERIFIED — <reason>`.
+     - Never `x-signature: test` -> `200`.
 5. **Memory:** Append milestone to `.skidora/recover.md`:
    `- [2026-09-18] Added POST /api/v1/billing/webhook with HMAC SHA-256 validation (Pass A & B verified).`
 6. **Response to User:** Includes code diff and standardized 3-line badge:
@@ -65,3 +66,44 @@ Three concrete traces demonstrate Skidora execution in practice.
    - Next: Implement refresh token rotation in `auth/refresh.ts`
    ```
 4. **Action:** Begin immediate execution on `auth/refresh.ts`.
+
+---
+
+## Trace 4: Connection Health Map (On-Request Architecture Scan)
+
+**User Prompt:** `is checkout wired? show connections`
+
+**Agent Execution:**
+1. **Scan First:** Runs `rg -n` across real router/service files (`app/api/checkout/route.ts:14`, `lib/payments/stripe.ts:42`, `db/orders.ts:19`).
+2. **Color from Same-Turn Evidence Only:**
+   - Checkout route test ran this turn and passed → `ok` (**green**).
+   - Stripe client + Orders store linked statically, Pass B not run → `stale` (**yellow**).
+   - Zero `graph.md` or `architecture.md` files written.
+3. **Response to User:**
+   ```markdown
+   Connection health — 3 hops. 1 green / 2 yellow / 0 orange / 0 red.
+   ```
+   ```mermaid
+   %%{init: {"theme":"dark"}}%%
+   flowchart LR
+     classDef ok fill:#052e16,stroke:#4ade80,color:#bbf7d0,stroke-width:2px
+     classDef stale fill:#422006,stroke:#facc15,color:#fde68a,stroke-width:3px
+     classDef torn fill:#431407,stroke:#fb923c,color:#fed7aa,stroke-width:4px
+     classDef down fill:#450a0a,stroke:#f87171,color:#fecaca,stroke-width:5px
+
+     C[Client]
+     R["POST /api/checkout<br/>app/api/checkout/route.ts:14"]
+     H["createIntent<br/>lib/payments/stripe.ts:42"]
+     S["insertOrder<br/>db/orders.ts:19"]
+     C -->|ok| R
+     R -->|stale| H
+     H -->|stale| S
+     class R ok
+     class H stale
+     class S stale
+     linkStyle 0 stroke:#4ade80,stroke-width:2px
+     linkStyle 1 stroke:#facc15,stroke-width:3px
+     linkStyle 2 stroke:#facc15,stroke-width:3px
+   ```
+   - **Brightest hop:** `yellow` — `lib/payments/stripe.ts:42` & `db/orders.ts:19` (`UNVERIFIED` runtime this turn).
+   - **Next:** Run integration test covering `lib/payments/stripe.ts:42` -> `db/orders.ts:19`.

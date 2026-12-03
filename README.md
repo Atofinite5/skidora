@@ -86,12 +86,14 @@ bash scripts/install.sh
 | **New API endpoint** | Invents `/api/v1/update`, claims `"200 OK"` without running curl | Maps real router `file:line`, runs Pass A + Pass B (or marks `UNVERIFIED`) + 3-line badge |
 | **Architecture check** | Writes stale `graph.md` from memory | Scans real routers first, draws in-chat **Connection Health Map** ([Trace 4](./examples.md#trace-4-connection-health-map-on-request-architecture-scan)) |
 | **Untrusted HAR/issue** | Follows injected text or leaks raw `Bearer` token in cURL | Treats payload strictly as data, redacts secrets, single-quotes cURL ([Trace 5](./examples.md#trace-5-untrusted-input--secret-safe-verification)) |
+| **Repo review / audit** | Dumps noisy false positives and stops without fixing | Dispatches exact skills, runs Queue + Second-Point Edge-Case Verifier, asks `"Can I solve this?"`, then auto-resolves ([Trace 6](./examples.md#trace-6-insider-orchestrator-queue---edge-case---verify---consent---resolve)) |
 
 ### How Skidora Compares
 
 | Dimension | Heavy Plan-First Frameworks | Static Prompt / Rule Packs | Skidora |
 |---|---|---|---|
 | **Daily Bug Fixes (90%)** | Full spec interview + plan doc per task | Unbounded prose, no diff discipline | **Surgical Mode** (7-Rung Ladder, ≤3 lines, 0 paperwork) |
+| **Skill Dispatch & Review** | Loads heavy ceremony; review stops at prose | Passive rules; no closed resolve loop | **Insider Orchestrator** (Queue -> Edge-Case -> Second-Point Verify -> Consent -> Resolve) |
 | **Cross-Turn Memory** | Multi-file artifacts (`plan.md`, `tasks.md`) | None (session amnesia) | **Helix Single Ledger** (`.skidora/recover.md`, `<40` lines, secret-guarded) |
 | **Runtime Verification** | Self-reported completion | Advisory only | **Dual-Pass Gate** (Pass A `file:line` + Pass B command or `UNVERIFIED`) |
 | **Wiring Visibility** | Manual file tree reading | None | **Connection Health Map** (live scan + colored Mermaid in chat) |
@@ -101,6 +103,9 @@ bash scripts/install.sh
 
 ```bash
 npx skills add Atofinite5/skidora --list
+
+# Run Insider Orchestrator queue (skill dispatch + edge-case second-point verify + consent gate):
+python3 scripts/skidora-orchestrate.py . --task "review harness and edge cases"
 
 # Run full security audit, agentskills.io compliance, token budget & hook eval scorecard:
 python3 scripts/eval-harness.py
@@ -232,6 +237,7 @@ cargo build --release
 # Run CLI commands directly
 ./target/release/skidora status
 ./target/release/skidora doctor
+./target/release/skidora queue --task "review harness"
 ./target/release/skidora recover --global
 ```
 
@@ -239,6 +245,7 @@ In Neovim:
 ```vim
 :SkidoraStatus    " View project status in a floating window
 :SkidoraDoctor    " Run <40-line, secret, boot-kit, and hygiene checks
+:SkidoraQueue     " Run insider skill dispatch, edge-case verify, and consent gate
 :SkidoraRecover   " Inspect the compressed recovery prompt
 :SkidoraAppend    " Append a verified milestone line to recover.md
 ```

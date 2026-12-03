@@ -3,8 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use skidora_core::{
-    append_milestone, doctor, init_project, read_bars, read_recover, save_global_recover, today,
-    write_recover, Error, ProjectPaths, RecoverPrompt, SkillPaths,
+    append_milestone, doctor, init_project, orchestrate_queue, read_bars, read_recover,
+    save_global_recover, today, write_recover, Error, ProjectPaths, RecoverPrompt, SkillPaths,
 };
 
 #[derive(Parser)]
@@ -49,6 +49,19 @@ enum Commands {
     },
     /// Validate recover.md (<40 lines, zero secrets), boot kit, and skill hygiene
     Doctor,
+    /// Run insider skill dispatch, edge-case verification queue, and consent gate
+    #[command(visible_alias = "orchestrate")]
+    Queue {
+        /// Task description used to dispatch matching skills
+        #[arg(long, default_value = "review harness and edge cases")]
+        task: String,
+        /// Approve all confirmed issues into the resolve queue
+        #[arg(long)]
+        approve: bool,
+        /// Exit non-zero if any confirmed issue remains
+        #[arg(long)]
+        strict: bool,
+    },
     /// Print or rewrite the tiny recover prompt
     Recover {
         #[arg(long)]
@@ -111,6 +124,17 @@ fn run() -> skidora_core::Result<()> {
             println!("{}", report.render());
             if !report.all_ok() {
                 return Err(Error::Msg("doctor found failing checks".into()));
+            }
+        }
+        Commands::Queue {
+            task,
+            approve,
+            strict,
+        } => {
+            let report = orchestrate_queue(&root, &task, approve);
+            println!("{}", report.render());
+            if strict && !report.confirmed.is_empty() {
+                return Err(Error::Msg("queue found confirmed issues".into()));
             }
         }
         Commands::Recover {

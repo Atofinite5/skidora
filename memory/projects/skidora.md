@@ -34,4 +34,6 @@ Merge develop into main and verify CI green across all jobs.
 - [2026-12-03] Phase 1: Synced Connection Health template, added Antigravity symlinks, caller grep gate, Trace 4, and README showcase (PR #1).
 - [2026-12-03] Phase 2: Added audit-pack.py, trace secret redaction/safe quoting, Untrusted Data Boundary, and Trace 5 (PR #3).
 - [2026-12-03] Phase 5: Added full agentskills.io frontmatter schema + Red-first TDD rule (PR #7).
-- [2026-12-03] Phase 6: Added deterministic skidora-guard.sh hooks, --with-hooks project install, and eval-harness.py scorecard.
+- [2026-12-03] Phase 6: Added deterministic skidora-guard.sh hooks, --with-hooks project install, and eval-harness.py scorecard (PR #8).
+- [2026-12-03] Phase 7: Added Insider Orchestrator (Queue -> Edge-Case -> Second-Point Verify -> Consent -> Resolve) + Trace 6 (PR #10).
+- [2026-12-03] Phase 8: Added Rust `skidora queue`, `:SkidoraQueue`, and README Insider Orchestrator docs.

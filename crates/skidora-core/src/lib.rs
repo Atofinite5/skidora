@@ -168,9 +168,10 @@ pub fn contains_secret(text: &str) -> Option<&'static str> {
             continue;
         }
         let token = part.split_whitespace().next().unwrap_or("");
-        let has_token_shape =
-            token.chars().any(|c| c.is_ascii_digit() || matches!(c, '_' | '-' | '.'))
-                || token.len() >= 24;
+        let has_token_shape = token
+            .chars()
+            .any(|c| c.is_ascii_digit() || matches!(c, '_' | '-' | '.'))
+            || token.len() >= 24;
         if token.len() >= 12
             && has_token_shape
             && !token.contains("redacted")
@@ -585,13 +586,15 @@ mod tests {
         init_project(dir.path()).unwrap();
         let err = append_milestone(dir.path(), "Used ghp_1234567890abcdef123456").unwrap_err();
         assert!(err.to_string().contains("API key or token prefix"));
-        let bearer_err = append_milestone(
-            dir.path(),
-            "Authorization: Bearer super_secret_token_1234",
-        )
-        .unwrap_err();
+        let bearer_err =
+            append_milestone(dir.path(), "Authorization: Bearer super_secret_token_1234")
+                .unwrap_err();
         assert!(bearer_err.to_string().contains("bearer token"));
-        append_milestone(dir.path(), "Enabled Bearer authentication and redacted header").unwrap();
+        append_milestone(
+            dir.path(),
+            "Enabled Bearer authentication and redacted header",
+        )
+        .unwrap();
         append_milestone(dir.path(), "Authorization: Bearer [REDACTED]").unwrap();
     }
 

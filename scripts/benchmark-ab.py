@@ -111,7 +111,7 @@ def run_benchmark() -> list[ScenarioResult]:
                 "Trace 4",
                 "Stack-aware skill dispatch",
                 "Loads irrelevant skills blindly",
-                f"Active={len(active)}/6; BEAM skipped on non-BEAM repo",
+                f"Active={len(active)}/7; BEAM skipped on non-BEAM repo",
                 ok,
             )
         )
@@ -150,6 +150,29 @@ def run_benchmark() -> list[ScenarioResult]:
                 "Consent-to-resolve loop",
                 "Dumps review text with no resolution queue",
                 f"Consent gate + {len(rep['resolve_queue'])} resolve task(s) queued",
+                ok,
+            )
+        )
+
+    # 7. /cmd_ask Read-Only Deep Dive Dispatch (Trace 7)
+    with tempfile.TemporaryDirectory() as tmp:
+        proj = Path(tmp)
+        (proj / "src").mkdir()
+        (proj / "src" / "auth.ts").write_text("export const verify = () => true;\n", encoding="utf-8")
+        rep = orch_mod.orchestrate(proj, "/cmd_ask how does auth work and compare options")
+        active = {d["name"] for d in rep["dispatched_skills"] if d["active"]}
+        ok = (
+            "skidora-cmd-ask" in active
+            and "skidora-erlang-elixir" not in active
+            and rep["resolve_queue"] == []
+            and (proj / "src" / "auth.ts").is_file()
+        )
+        results.append(
+            ScenarioResult(
+                "Trace 7",
+                "/cmd_ask deep-dive routing",
+                "Edits blindly or guesses without repo scan",
+                "Dispatched skidora-cmd-ask read-only; 0 blind edits",
                 ok,
             )
         )

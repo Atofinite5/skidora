@@ -52,7 +52,7 @@ class AuditPackTests(unittest.TestCase):
             )
             (repo / "skills" / "skidora" / "evil.js").write_text("console.log(1)\n", encoding="utf-8")
             errors = audit_pack.audit_repo(repo)
-            self.assertTrue(any("6-skill cap" in e for e in errors))
+            self.assertTrue(any("7-skill cap" in e for e in errors))
             self.assertTrue(any("markdown-only" in e for e in errors))
             self.assertTrue(any("piped remote shell" in e for e in errors))
 

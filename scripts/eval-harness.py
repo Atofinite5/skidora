@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAX_FULL_PACK_TOKENS_EST = 8000
+MAX_FULL_PACK_TOKENS_EST = 9500
 MAX_DISCOVERY_TOKENS_EST = 600
 
 
@@ -136,7 +136,7 @@ def main() -> int:
         ("Trace extractor & redaction tests", node_res.returncode == 0, "4/4 node tests" if node_res.returncode == 0 else node_res.stderr.strip()),
         ("Deterministic guard hooks", not guard_errors, "8/8 hook gates" if not guard_errors else "; ".join(guard_errors)),
         ("A/B Skill-OFF vs Skill-ON benchmark", bench_passed == len(bench_rows), f"{bench_passed}/{len(bench_rows)} trace scenarios"),
-        ("Behavioral trace coverage", trace_count >= 6 and trace_count == example_count, f"{trace_count} traces synced"),
+        ("Behavioral trace coverage", trace_count >= 7 and trace_count == example_count, f"{trace_count} traces synced"),
     ]
 
     passed = sum(1 for _, ok, _ in checks if ok)

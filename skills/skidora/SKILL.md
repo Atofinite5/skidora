@@ -55,12 +55,13 @@ The unified operating system for AI coding agents. Operates in two distinct mode
 
 ## 2. Dispatch Table (The Core Skills)
 
-Default `*` is the 4 core: `skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`. `skidora-backend` is optional sibling. `skidora-erlang-elixir` loads **only** when `mix.exs` or `rebar.config` exists. Do not add a 7th skill.
+Default `*` is the **5 core**: `skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`, `skidora-cmd-ask`. `skidora-backend` is optional sibling. `skidora-erlang-elixir` loads **only** when `mix.exs` or `rebar.config` exists. Do not add an 8th skill.
 
 Skidora runs standalone. If sibling skills are installed, read them; otherwise execute inline:
 
 | Trigger Condition | Target Skill (if sibling exists, read it) | Inline Core Function |
 |---|---|---|
+| `/cmd_ask`, project doubts, architecture deep dive, tradeoff comparison | `skidora-cmd-ask` | Read-only repo scan (`file:line`), calibrated 200-500 / 600-1000 word explanation, Mermaid dataflow, 2-3 alternatives matrix, alignment gate before edits. |
 | Bug fix, refactor, typo, small feature, script edit | `skidora-when-not` | Apply 7-Rung Ladder, ≤3 line diffs, zero paperwork. |
 | Session resume, crash recovery, cross-turn context | `skidora-helix` | Read/update single `.skidora/recover.md` ledger (<40 lines). |
 | Structural route, DB migration, network trace, CD | `skidora-verify` | Dual-pass proof (Pass A static router path:line + Pass B runtime command with UNVERIFIED rule), Jam-if-MCP or pasted HAR/curl, 3-line badge. |

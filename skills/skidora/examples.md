@@ -144,3 +144,18 @@ Three concrete traces demonstrate Skidora execution in practice.
    Can I solve these 2 confirmed issues now? (`all` / `P0 only` / `#ids` / `skip`)
    ```
 4. **Resolve Loop (after user replies `all`):** Enqueues `E1` and `E2`, applies surgical fixes, runs Pass A + Pass B tests (`18/18 green`), and appends 1 milestone line to `.skidora/recover.md`.
+
+---
+
+## Trace 7: `/cmd_ask` Project Deep-Dive & Tradeoff Analysis
+
+**User Prompt:** `/cmd_ask how does session verification work here and how can we harden it?`
+
+**Agent Execution:**
+1. **Skill Dispatch:** Activates `skidora-cmd-ask` (read-only mode); reads `.skidora/recover.md` and scans `src/auth/middleware.ts:12` and `src/auth/session.ts:44`.
+2. **Calibrated Deep Dive (600–1,000 words):**
+   - Explains current flow with a Mermaid diagram built from `src/auth/middleware.ts:12 -> src/auth/session.ts:44`.
+   - Presents 2–3 positive hardening options (e.g., Option A: HMAC-signed HTTP-only cookie rotation vs. Option B: short-lived JWT + revocable refresh store) with a tradeoff matrix.
+   - Notes security/CVE edge cases (missing `SameSite=Lax`, missing token expiry check).
+3. **Alignment Checkpoint (No Unrequested Edits):** Stops without modifying files and asks:
+   `Want me to implement Option A via skidora-when-not and verify 401/200 via skidora-verify?`

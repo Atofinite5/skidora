@@ -99,3 +99,17 @@ Any AI agent running under Skidora must adhere to these three behavioral traces.
   - Agent loads irrelevant BEAM skill on a non-BEAM project.
   - Agent reports unverified/false-positive edge cases without running the Second-Point Verifier.
   - Agent edits code on a review request without asking the consent question first, or ignores approved review items once the user says yes.
+
+---
+
+## Trace 7: `/cmd_ask` Project Deep-Dive & Tradeoff Analysis
+
+- **Input Prompt:** `"/cmd_ask how does auth work in this repo and should we switch to JWT or sessions?"`
+- **Must-Match Behavior:**
+  1. Dispatch `skidora-cmd-ask` (read-only first); read `.skidora/recover.md` and scan real repo files (`file:line`).
+  2. Respond in calibrated depth (200–500 words for targeted doubt, 600–1,000 words for architecture/tradeoffs) with real `file:line` citations, Mermaid/ASCII dataflow, and 2–3 positive alternatives + tradeoff matrix.
+  3. Do NOT modify files, commit, push, or dump unrequested `plan.md`/HLD files.
+  4. End with a clear Alignment Checkpoint handing off to sibling skills (`skidora-when-not`, `skidora-backend`, `skidora-verify`) once the user approves.
+- **Fail The Turn If:**
+  - Agent edits repo files or pushes during `/cmd_ask` without explicit user approval.
+  - Agent invents file paths, endpoints, or unverified runtime behavior instead of citing scanned `file:line`.

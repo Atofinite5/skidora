@@ -183,6 +183,20 @@ def dispatch_skills(signals: dict, task: str) -> list[SkillDispatch]:
         )
     )
 
+    cmd_ask_needed = any(
+        k in lower
+        for k in ("/cmd_ask", "cmd_ask", "explain", "how does", "why ", "doubt", "compare", "tradeoff", "architecture", "deep dive", "review")
+    )
+    dispatches.append(
+        SkillDispatch(
+            "skidora-cmd-ask",
+            cmd_ask_needed,
+            "Calibrated repo Q&A, Mermaid dataflow, and 2-3 alternatives matrix (read-only until approved)"
+            if cmd_ask_needed
+            else "No /cmd_ask or architectural Q&A intent detected",
+        )
+    )
+
     backend_needed = bool(signals["router_files"]) or any(
         k in lower for k in ("route", "api", "endpoint", "cors", "mermaid", "wire", "wired", "architecture", "connection", "backend")
     )

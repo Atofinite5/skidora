@@ -4,10 +4,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-CORE_SKILLS=(skidora skidora-when-not skidora-helix skidora-verify)
+CORE_SKILLS=(skidora skidora-when-not skidora-helix skidora-verify skidora-cmd-ask)
 OPTIONAL_BACKEND=skidora-backend
 OPTIONAL_ERLANG=skidora-erlang-elixir
-CANONICAL_PACK=(skidora skidora-when-not skidora-helix skidora-verify skidora-backend skidora-erlang-elixir)
+CANONICAL_PACK=(skidora skidora-when-not skidora-helix skidora-verify skidora-cmd-ask skidora-backend skidora-erlang-elixir)
 ZOMBIES=(skidora-planning skidora-gsd skidora-network skidora-intake skidora-graphifier skidora-frontend skidora-cd skidora-security skidora-agent-handling)
 
 AGENTS="${AGENTS:-cursor,claude-code,antigravity,zed,github-copilot,codex}"

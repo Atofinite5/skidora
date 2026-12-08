@@ -14,6 +14,7 @@ CANONICAL_SKILLS = {
     "skidora-when-not",
     "skidora-helix",
     "skidora-verify",
+    "skidora-cmd-ask",
     "skidora-backend",
     "skidora-erlang-elixir",
 }
@@ -107,7 +108,7 @@ def check_skills(root: Path) -> list[str]:
     extra = sorted(found - CANONICAL_SKILLS)
     missing = sorted(CANONICAL_SKILLS - found)
     if extra:
-        errors.append(f"unexpected skill(s) beyond 6-skill cap: {', '.join(extra)}")
+        errors.append(f"unexpected skill(s) beyond {len(CANONICAL_SKILLS)}-skill cap: {', '.join(extra)}")
     if missing:
         errors.append(f"missing canonical skill(s): {', '.join(missing)}")
 
@@ -168,7 +169,7 @@ def extract_gfm_headings(text: str) -> set[str]:
             continue
         if not in_fence and line.startswith("#"):
             raw = line.lstrip("#").strip().lower()
-            anchors.add(re.sub(r"[^a-z0-9 -]", "", raw).replace(" ", "-"))
+            anchors.add(re.sub(r"[^a-z0-9 _-]", "", raw).replace(" ", "-"))
     return anchors
 
 

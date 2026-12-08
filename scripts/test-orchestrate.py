@@ -24,7 +24,13 @@ class OrchestratorTests(unittest.TestCase):
             (node_repo / "package.json").write_text('{"name":"demo"}', encoding="utf-8")
             node_rep = orch.orchestrate(node_repo, "fix bug in auth")
             beam = [d for d in node_rep["dispatched_skills"] if d["name"] == "skidora-erlang-elixir"][0]
+            cmd_ask = [d for d in node_rep["dispatched_skills"] if d["name"] == "skidora-cmd-ask"][0]
             self.assertFalse(beam["active"])
+            self.assertFalse(cmd_ask["active"])
+
+            ask_rep = orch.orchestrate(node_repo, "/cmd_ask how does auth work here?")
+            cmd_ask_on = [d for d in ask_rep["dispatched_skills"] if d["name"] == "skidora-cmd-ask"][0]
+            self.assertTrue(cmd_ask_on["active"])
 
             beam_repo = Path(tmp) / "beam_app"
             beam_repo.mkdir()

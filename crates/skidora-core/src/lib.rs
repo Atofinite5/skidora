@@ -625,6 +625,20 @@ pub fn orchestrate_queue(root: &Path, task: &str, approve_all: bool) -> QueueRep
         ]
         .iter()
         .any(|k| lower.contains(k));
+    let cmd_ask_needed = [
+        "/cmd_ask",
+        "cmd_ask",
+        "explain",
+        "how does",
+        "why ",
+        "doubt",
+        "compare",
+        "tradeoff",
+        "architecture",
+        "review",
+    ]
+    .iter()
+    .any(|k| lower.contains(k));
 
     let dispatched = vec![
         SkillRoute {
@@ -653,6 +667,15 @@ pub fn orchestrate_queue(root: &Path, task: &str, approve_all: bool) -> QueueRep
                 "Dual-pass proof and second-point verification".into()
             } else {
                 "Surgical mode only".into()
+            },
+        },
+        SkillRoute {
+            name: "skidora-cmd-ask".into(),
+            active: cmd_ask_needed,
+            reason: if cmd_ask_needed {
+                "Calibrated /cmd_ask Q&A, diagram, and 2-3 alternatives matrix".into()
+            } else {
+                "No /cmd_ask or architectural Q&A intent detected".into()
             },
         },
         SkillRoute {
@@ -942,6 +965,11 @@ mod tests {
             .dispatched
             .iter()
             .any(|s| s.name == "skidora-erlang-elixir" && s.active));
+        let ask_rep = orchestrate_queue(dir.path(), "/cmd_ask how does otp work", false);
+        assert!(ask_rep
+            .dispatched
+            .iter()
+            .any(|s| s.name == "skidora-cmd-ask" && s.active));
     }
 
     #[test]

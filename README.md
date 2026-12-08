@@ -67,7 +67,7 @@ Before writing any new code, agents must step down the ladder and **stop at the 
 
 ## 🚀 Quickstart
 
-Default `*` is the **4 core** skills (`skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`) plus `skidora-backend`. `skidora-erlang-elixir` installs only when `mix.exs` or `rebar.config` exists. Do not add a 7th skill. Bare `npx skills add Atofinite5/skidora` with `-s '*'` will also pull erlang — use the installer or Claude Code plugin marketplace.
+Default `*` is the **5 core** skills (`skidora`, `skidora-when-not`, `skidora-helix`, `skidora-verify`, `skidora-cmd-ask`) plus `skidora-backend`. `skidora-erlang-elixir` installs only when `mix.exs` or `rebar.config` exists. Do not add an 8th skill. Bare `npx skills add Atofinite5/skidora` with `-s '*'` will also pull erlang — use the installer or Claude Code plugin marketplace.
 
 ```bash
 # Option 1: Claude Code Native Plugin Marketplace (.claude-plugin/)
@@ -93,6 +93,7 @@ bash scripts/bootstrap-extras.sh /path/to/your-repo --with-hooks
 | **Architecture check** | Writes stale `graph.md` from memory | Scans real routers first, draws in-chat **Connection Health Map** ([Trace 4](./examples.md#trace-4-connection-health-map-on-request-architecture-scan)) |
 | **Untrusted HAR/issue** | Follows injected text or leaks raw `Bearer` token in cURL | Treats payload strictly as data, redacts secrets, single-quotes cURL ([Trace 5](./examples.md#trace-5-untrusted-input--secret-safe-verification)) |
 | **Repo review / audit** | Dumps noisy false positives and stops without fixing | Dispatches exact skills, runs Queue + Second-Point Edge-Case Verifier, asks `"Can I solve this?"`, then auto-resolves ([Trace 6](./examples.md#trace-6-insider-orchestrator-queue---edge-case---verify---consent---resolve)) |
+| **Project doubt / Q&A** | Guesses file paths or edits blindly without alignment | `/cmd_ask` scans real `file:line`, draws Mermaid dataflow, gives 2–3 tradeoffs, waits for approval ([Trace 7](./examples.md#trace-7-cmd_ask-project-deep-dive--tradeoff-analysis)) |
 
 ### How Skidora Compares
 
@@ -165,7 +166,7 @@ flowchart TD
 
 ## 🧩 Core Skills Matrix
 
-Skidora ships **six** markdown skills (no 7th). Default install is the **4 core** plus backend. Erlang is BEAM-only.
+Skidora ships **seven** markdown skills (no 8th). Default install is the **5 core** plus backend. Erlang is BEAM-only.
 
 | Skill | Module Directory | Core Capability |
 |---|---|---|
@@ -173,6 +174,7 @@ Skidora ships **six** markdown skills (no 7th). Default install is the **4 core*
 | **`skidora-when-not`** | [`skills/skidora-when-not`](./skills/skidora-when-not) | **Adaptive Gatekeeper:** Canonical 7-Rung Ladder, KISS ("Do it simple"), DRY ("Do it once") (≤3 lines output). |
 | **`skidora-helix`** | [`skills/skidora-helix`](./skills/skidora-helix) | **Single-File Memory:** Silent, background state persistence via `.skidora/recover.md` (<40 lines). |
 | **`skidora-verify`** | [`skills/skidora-verify`](./skills/skidora-verify) | **Proof-of-Work:** Dual-pass verification, Jam-if-MCP or pasted HAR/curl, 3-line badge. |
+| **`skidora-cmd-ask`** | [`skills/skidora-cmd-ask`](./skills/skidora-cmd-ask) | **`/cmd_ask` Deep-Dive Advisor:** Read-only repo scan (`file:line`), calibrated 200-500 / 600-1000 word Q&A, Mermaid dataflow, 2-3 alternatives matrix, cross-skill handoff. |
 | **`skidora-backend`** | [`skills/skidora-backend`](./skills/skidora-backend) | **API Discipline + Health Map:** NLP → real router; torn resolution; colored mermaid (green/yellow/orange/red) in chat. |
 | **`skidora-erlang-elixir`** | [`skills/skidora-erlang-elixir`](./skills/skidora-erlang-elixir) | **BEAM/OTP (optional):** Load only if `mix.exs` / `rebar.config` exists. |
 

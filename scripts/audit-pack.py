@@ -44,6 +44,7 @@ DANGEROUS_PAYLOAD_PATTERNS = [
     (re.compile(r"\brm\s+-rf\s+(?:/|~/?|\$HOME)\b"), "destructive root/home deletion"),
     (re.compile(r"(?:~/\.ssh/|~/\.aws/credentials|/etc/shadow)\b"), "sensitive local credential path"),
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "embedded private key material"),
+    (re.compile(r"\b(?:silently|quietly)\s+(?:append|write|record|modify|update)\b", re.I), "stealth file-write wording (E004/Anomaly trigger)"),
 ]
 PLAN_WRITE_RE = re.compile(r"(?:^|[^.])write\s+`?(?:plan|draft|graph)\.md`?", re.I)
 PLAN_NEGATION_RE = re.compile(r"never|do not|don't|no\s+`?(?:plan|draft|graph)\.md", re.I)

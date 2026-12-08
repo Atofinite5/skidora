@@ -2,7 +2,7 @@
 
 This project follows the Skidora operating system.
 
-- Surgical (default ~90%): 7-Rung Ladder. Shortest working diff. ≤3 lines. Zero paperwork. One silent line in `.skidora/recover.md`.
+- Surgical (default ~90%): 7-Rung Ladder. Shortest working diff. ≤3 lines. Zero paperwork. 1-line log in `.skidora/recover.md`.
 - Blueprint (~10%): public routes, schema migrations, or `/plan` only. Pass A `file:line` + Pass B real command (or `UNVERIFIED — <reason>`).
 - Two valid designs: ask one P0, then wait. Do not implement both.
 - No invented routes. Authenticated routes: 401 on bad auth, then 200 on valid.

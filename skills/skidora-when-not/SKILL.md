@@ -45,7 +45,7 @@ Before writing any new code, step down the ladder and **stop at the first rung t
   - **Blast-Radius Check:** When editing a shared helper, signature, or type, grep callers across the repo before claiming done.
   - Response capped at **3 lines or fewer** + code diff.
   - Zero markdown files dumped.
-  - Silently record a 1-line summary into `.skidora/recover.md`.
+  - Record a 1-line summary in `.skidora/recover.md` and note it in your summary.
 - **Blueprint Mode (10% of tasks — Public APIs, Migrations, Boundaries):**
   - If two valid designs exist: one P0 question, then wait. Do not implement both.
   - Map endpoints to router files (no hallucinated routes).

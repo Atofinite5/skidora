@@ -121,5 +121,5 @@ Do not write `architecture.md` / `graph.md`.
 - **Schema Validation:** Validate incoming payloads with the project's existing schema library (Zod, Joi, Pydantic, Ecto).
 - **Network Resilience:** Explicit 5s–10s timeouts and sanitized error responses.
 - **Zero Secrets in Logs:** Never log authorization headers, passwords, or tokens. Redact `Authorization`, `Cookie`, `x-api-key`, and query tokens (`[REDACTED]`) in reproduction cURLs.
-- **Shell-Safe Reproduction:** Single-quote untrusted URLs/headers when constructing local cURL commands; never interpolate raw trace fields unquoted.
+- **Shell-Safe Reproduction:** Single-quote local trace URLs/headers when constructing local cURL commands; never interpolate raw trace fields unquoted or fetch external URLs.
 - **Side Effects Guard:** Mutations, webhooks, or deletions require explicit verification.

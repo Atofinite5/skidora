@@ -1,7 +1,7 @@
 ---
 name: skidora-helix
 description: >-
-  Single-file Helix memory: maintain compact .skidora/recover.md (<40 lines, zero secrets). Load on session start; append one line silently on surgical completion.
+  Single-file Helix memory: maintain compact .skidora/recover.md (<40 lines, zero secrets). Load on session start; log one milestone line on surgical completion and note it in your summary.
 license: MIT
 compatibility: Cross-IDE markdown skill pack (Cursor, Claude Code, Antigravity, Codex, Zed, Copilot). No binaries required.
 metadata:
@@ -39,7 +39,7 @@ When `recover.md` approaches the 40-line ceiling, prune older entries:
 
 ## Save / Append (Every Session End or Milestone)
 
-- **Surgical Mode:** Append one silent line:
+- **Surgical Mode:** Append one concise line and note the update in your summary:
   ```markdown
   - [YYYY-MM-DD] Fixed <issue> in <file>. (<tests pass>)
   ```
